@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseGedcom, parseDate } from "../../core/gedcom.js";
+import { kinship } from "../../core/kinship.js";
+import { lifeSpan } from "../../core/graph.js";
+
+// A tiny made-up family: Me (Anna) <- Father (Boris) <- Grandfather (Viktor) <- Great-grandfather (Pavel).
+// Viktor's brother Oleg has a son Igor, who has a son Denis (a third cousin of Anna's generation is checked below).
+const SAMPLE = `0 HEAD
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Anna /Test/
+2 GIVN Anna
+2 SURN Test
+1 SEX F
+1 BIRT
+2 DATE 4 APR 1990
+2 PLAC Moscow
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME Boris /Test/
+2 GIVN Boris
+2 SURN Test
+1 SEX M
+1 BIRT
+2 DATE ABT 1960
+1 FAMC @F2@
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Viktor /Test/
+2 GIVN Viktor
+2 SURN Test
+1 SEX M
+1 BIRT
+2 DATE 1 FEB 1930
+1 DEAT
+2 DATE 2003
+1 FAMC @F3@
+1 FAMS @F2@
+0 @I4@ INDI
+1 NAME Pavel /Test/
+2 GIVN Pavel
+2 SURN Test
+1 SEX M
+1 DEAT Y
+1 FAMS @F3@
+0 @I5@ INDI
+1 NAME Oleg /Test/
+2 GIVN Oleg
+2 SURN Test
+1 SEX M
+1 DEAT Y
+1 FAMC @F3@
+1 FAMS @F4@
+0 @I6@ INDI
+1 NAME Igor /Test/
+2 GIVN Igor
+2 SURN Test
+1 SEX M
+1 FAMC @F4@
+1 FAMS @F5@
+0 @I7@ INDI
+1 NAME Denis /Test/
+2 GIVN Denis
+2 SURN Test
+1 SEX M
+1 FAMC @F5@
+0 @I8@ INDI
+1 NAME Maria /Other/
+2 GIVN Maria
+2 SURN Other
+1 SEX F
+1 FAMS @F2@
+0 @F1@ FAM
+1 HUSB @I2@
+1 CHIL @I1@
+0 @F2@ FAM
+1 HUSB @I3@
+1 WIFE @I8@
+1 CHIL @I2@
+0 @F3@ FAM
+1 HUSB @I4@
+1 CHIL @I3@
+1 CHIL @I5@
+0 @F4@ FAM
+1 HUSB @I5@
+1 CHIL @I6@
+0 @F5@ FAM
+1 HUSB @I6@
+1 CHIL @I7@
+0 TRLR
+`;
+
+test("parseDate handles qualifiers and partial dates", () => {
+  assert.deepEqual(parseDate("12 FEB 1889"), { text: "12 FEB 1889", year: 1889, month: 2, day: 12 });
+  assert.equal(parseDate("ABT 1869").qualifier, "about");
+  assert.equal(parseDate("BEF 14 JAN 1980").year, 1980);
+  assert.equal(parseDate("BET 1917 AND 1920").year, 1917);
+  assert.equal(parseDate("1960-е").year, 1960);
+});
+
+test("parseGedcom reads persons, families and living flag", () => {
+  const t = parseGedcom(SAMPLE, new Date("2026-12-02"));
+  assert.equal(Object.keys(t.persons).length, 8);
+  assert.equal(Object.keys(t.families).length, 5);
+  assert.equal(t.persons["@I1@"].living, true);
+  assert.equal(t.persons["@I4@"].living, false);
+  assert.equal(t.persons["@I3@"].death?.date?.year, 2003);
+  assert.equal(lifeSpan(t.persons["@I3@"]), "1930 – 2003");
+});
+
+test("kinship in Russian", () => {
+  const t = parseGedcom(SAMPLE, new Date("2026-12-02"));
+  const me = "@I1@";
+  assert.equal(kinship(t, me, "@I2@").label, "отец");
+  assert.equal(kinship(t, me, "@I3@").label, "дедушка");
+  assert.equal(kinship(t, me, "@I4@").label, "прадедушка");
+  assert.equal(kinship(t, me, "@I5@").label, "двоюродный дедушка");
+  // Igor is a first cousin of Anna's father: двоюродный дядя.
+  assert.equal(kinship(t, me, "@I6@").label, "двоюродный дядя");
+  // Denis shares great-grandfather Pavel with Anna: троюродный брат.
+  assert.equal(kinship(t, me, "@I7@").label, "троюродный брат");
+  // Maria is Viktor's wife and Boris's mother: Anna's grandmother.
+  assert.equal(kinship(t, me, "@I8@").label, "бабушка");
+  // Viktor's wife seen from Boris: his mother.
+  assert.equal(kinship(t, "@I2@", "@I8@").label, "мать");
+  assert.equal(kinship(t, "@I3@", "@I1@").label, "внучка");
+});

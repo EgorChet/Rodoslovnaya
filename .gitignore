@@ -1,0 +1,12 @@
+node_modules
+node_modules *
+dist
+.env
+.env.*
+!.env.example
+# Real family data never goes to git
+data/*
+!data/.gitkeep
+*.ged
+.DS_Store
+*.tsbuildinfo

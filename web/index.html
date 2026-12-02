@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Родословная" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>Родословная</title>
+    <style>
+      html, body { margin: 0; background: #f4efe6; }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f4efe6; color: #211c15; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+      .boot-inner { display: grid; justify-items: center; gap: 14px; }
+      .boot-logo { width: 64px; height: 64px; border-radius: 18px; background: #a3431f; display: grid; place-items: center; color: #fffdf8; }
+      .boot-name { font-family: Georgia, serif; font-size: 20px; font-weight: 600; }
+      @media (prefers-color-scheme: dark) { html, body, .boot { background: #15120e; color: #efe8db; } .boot-logo { background: #e48a62; color: #1b0f08; } }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot"><div class="boot-inner"><div class="boot-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.8V12M6 12h12M6 12V8.2M18 12V8.2M12 15.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4ZM6 3.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4ZM18 3.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z"/></svg></div><div class="boot-name">Родословная</div></div></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
