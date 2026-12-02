@@ -17,11 +17,12 @@ export interface TimelineEvent {
 export function timeline(tree: Tree): TimelineEvent[] {
   const out: TimelineEvent[] = [];
   for (const p of Object.values(tree.persons)) {
+    if (p.hideDeath) continue; // the feed stays quiet about people whose death is hidden
     const b = p.birth?.date;
     if (b?.year !== undefined) {
       out.push({ kind: "birth", year: b.year, month: b.month, day: b.day, personIds: [p.id], place: p.birth?.place, text: b.text });
     }
-    const d = p.hideDeath ? undefined : p.death?.date;
+    const d = p.death?.date;
     if (d?.year !== undefined) {
       out.push({ kind: "death", year: d.year, month: d.month, day: d.day, personIds: [p.id], place: p.death?.place, text: d.text });
     }

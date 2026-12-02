@@ -134,6 +134,6 @@ test("hideDeath hides years, death events and reminders", async () => {
   assert.equal(lifeSpan(p), "1990 – 2008");
   p.hideDeath = true;
   assert.equal(lifeSpan(p), "1990");
-  assert.equal(timeline(t).some((e) => e.kind === "death"), false);
+  assert.equal(timeline(t).length, 0);
   assert.equal(upcomingDates(t, new Date(2026, 2, 1), 400).length, 0);
 });
