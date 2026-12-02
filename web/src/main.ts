@@ -20,3 +20,15 @@ createApp(App).use(createPinia()).use(router).mount("#app");
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
 }
+
+// After a new deploy an open tab may still point at files of the old build. Reload once to get the new one.
+window.addEventListener("vite:preloadError", (e) => {
+  e.preventDefault();
+  try {
+    if (sessionStorage.getItem("rodoslovnaya.reloaded") === "1") return;
+    sessionStorage.setItem("rodoslovnaya.reloaded", "1");
+  } catch {
+    /* ignore */
+  }
+  location.reload();
+});
