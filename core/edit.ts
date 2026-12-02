@@ -146,3 +146,66 @@ export function addRelative(tree: Tree, anchorId: string, relation: Relation, da
   t.updatedAt = new Date().toISOString();
   return t;
 }
+
+/**
+ * Merge a duplicate person (`dropId`) into `keepId`: relatives and families move to `keepId`, missing details
+ * are filled in from the duplicate, then families that became identical couples are joined into one.
+ */
+export function mergePersons(tree: Tree, keepId: string, dropId: string): Tree {
+  if (keepId === dropId) throw new Error("cannot merge a person with themselves");
+  const t = clone(tree);
+  const keep = t.persons[keepId];
+  const drop = t.persons[dropId];
+  if (!keep || !drop) throw new Error("person not found");
+
+  // 1) Fill gaps in the kept record from the duplicate.
+  keep.birth ??= drop.birth;
+  keep.death ??= drop.death;
+  if (keep.birth && drop.birth) {
+    keep.birth.date ??= drop.birth.date;
+    keep.birth.place ??= drop.birth.place;
+  }
+  if (keep.death && drop.death) {
+    keep.death.date ??= drop.death.date;
+    keep.death.place ??= drop.death.place;
+  }
+  if (!keep.marriedName && drop.marriedName) keep.marriedName = drop.marriedName;
+  if (keep.sex === "U") keep.sex = drop.sex;
+  if (drop.hideDeath) keep.hideDeath = true;
+  for (const n of drop.notes) if (!keep.notes.includes(n)) keep.notes.push(n);
+
+  // 2) Point every family at the kept person.
+  for (const f of Object.values(t.families)) {
+    if (f.husbandId === dropId) f.husbandId = keepId;
+    if (f.wifeId === dropId) f.wifeId = keepId;
+    f.childIds = [...new Set(f.childIds.map((c) => (c === dropId ? keepId : c)))];
+  }
+  keep.parentFamilyIds = [...new Set([...keep.parentFamilyIds, ...drop.parentFamilyIds])];
+  keep.spouseFamilyIds = [...new Set([...keep.spouseFamilyIds, ...drop.spouseFamilyIds])];
+  delete t.persons[dropId];
+  if (t.rootId === dropId) t.rootId = keepId;
+
+  // 3) Join families that are now the same couple (repeat: a join can create another match).
+  const joinOnce = (): boolean => {
+    const fams = Object.values(t.families);
+    for (let i = 0; i < fams.length; i++) {
+      for (let j = i + 1; j < fams.length; j++) {
+        const a = fams[i];
+        const b = fams[j];
+        const same = a.husbandId === b.husbandId && a.wifeId === b.wifeId && Boolean(a.husbandId || a.wifeId);
+        if (!same) continue;
+        a.childIds = [...new Set([...a.childIds, ...b.childIds])];
+        a.marriage ??= b.marriage;
+        for (const p of Object.values(t.persons)) {
+          p.parentFamilyIds = [...new Set(p.parentFamilyIds.map((x) => (x === b.id ? a.id : x)))];
+          p.spouseFamilyIds = [...new Set(p.spouseFamilyIds.map((x) => (x === b.id ? a.id : x)))];
+        }
+        delete t.families[b.id];
+        return true;
+      }
+    }
+    return false;
+  };
+  while (joinOnce());
+  return t;
+}

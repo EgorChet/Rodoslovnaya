@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Relation } from "@core/edit";
 import Icon from "@/components/Icon.vue";
 import EditSheet from "@/components/EditSheet.vue";
+import MergeSheet from "@/components/MergeSheet.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { dateRu, eventRu, initials } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
@@ -23,6 +24,7 @@ const children = computed(() => tree.children(id.value));
 const siblings = computed(() => tree.siblings(id.value));
 
 const sheet = ref<"edit" | Relation | null>(null);
+const merging = ref(false);
 const toast = ref("");
 function saved(newId?: string) {
   toast.value = "Сохранено";
@@ -85,11 +87,13 @@ function saved(newId?: string) {
           <button class="btn ghost" @click="sheet = 'spouse'">+ Супруг(а)</button>
           <button class="btn ghost" @click="sheet = 'child'">+ Ребёнок</button>
         </div>
+        <button class="btn ghost block" style="margin-top: 8px" @click="merging = true">Объединить с дублем</button>
       </div>
     </template>
     <p v-else class="sub" style="margin: 20px 4px">{{ tree.loading ? "Загружаем…" : "Человек не найден." }}</p>
 
     <EditSheet v-if="sheet && p" :person="p" :mode="sheet" @close="sheet = null" @saved="saved" />
+    <MergeSheet v-if="merging && p" :person="p" @close="merging = false" @done="saved()" />
     <div v-if="toast" class="toast">{{ toast }}</div>
   </main>
 </template>

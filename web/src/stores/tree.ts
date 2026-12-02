@@ -5,7 +5,7 @@ import { childrenOf, displayName, lifeSpan, parentsOf, siblingsOf, spousesOf } f
 import { kinship } from "@core/kinship";
 import type { Person, Tree } from "@core/types";
 import { demoTree } from "@core/demoTree";
-import { addRelative as addRelativeTo, patchPerson } from "@core/edit";
+import { addRelative as addRelativeTo, mergePersons, patchPerson } from "@core/edit";
 import { readTree, writeTree } from "@/shared/api";
 import { useAuth } from "./auth";
 
@@ -132,10 +132,15 @@ export const useTree = defineStore("tree", () => {
     return Object.keys(next.persons).find((id) => !before.has(id));
   }
 
+  async function merge(keepId: string, dropId: string) {
+    if (!tree.value) throw new Error("Дерево не загружено");
+    await commit(mergePersons(tree.value, keepId, dropId));
+  }
+
   /** Replace the whole tree (admin: loading a fresh GEDCOM export). */
   async function replaceAll(next: Tree) {
     await commit(next);
   }
 
-  return { replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  return { merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
 });

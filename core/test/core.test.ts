@@ -137,3 +137,32 @@ test("hideDeath hides years, death events and reminders", async () => {
   assert.equal(timeline(t).length, 0);
   assert.equal(upcomingDates(t, new Date(2026, 2, 1), 400).length, 0);
 });
+
+test("mergePersons joins a duplicated couple and keeps every child", async () => {
+  const { mergePersons } = await import("../edit.js");
+  const { childrenOf, parentsOf } = await import("../graph.js");
+  const t = parseGedcom(
+    [
+      "0 HEAD", "1 CHAR UTF-8",
+      "0 @I1@ INDI", "1 NAME Lev /Z/", "1 SEX M", "1 BIRT", "2 DATE 1912", "1 FAMS @F1@", "1 FAMC @F9@",
+      "0 @I2@ INDI", "1 NAME Lev /Z/", "1 SEX M", "1 FAMS @F2@", "1 FAMC @F8@",
+      "0 @I3@ INDI", "1 NAME Marta /L/", "1 SEX F", "1 FAMS @F1@", "1 FAMS @F2@",
+      "0 @I4@ INDI", "1 NAME Galina /Z/", "1 SEX F", "1 FAMC @F1@",
+      "0 @I5@ INDI", "1 NAME Natalya /Z/", "1 SEX F", "1 FAMC @F2@",
+      "0 @I6@ INDI", "1 NAME Nikolay /Z/", "1 SEX M", "1 FAMS @F9@",
+      "0 @I7@ INDI", "1 NAME Nikolay /Z/", "1 SEX M", "1 FAMS @F8@",
+      "0 @F1@ FAM", "1 HUSB @I1@", "1 WIFE @I3@", "1 CHIL @I4@",
+      "0 @F2@ FAM", "1 HUSB @I2@", "1 WIFE @I3@", "1 CHIL @I5@",
+      "0 @F9@ FAM", "1 HUSB @I6@", "1 CHIL @I1@",
+      "0 @F8@ FAM", "1 HUSB @I7@", "1 CHIL @I2@",
+      "0 TRLR", "",
+    ].join("\n"),
+  );
+  let m = mergePersons(t, "@I1@", "@I2@");
+  m = mergePersons(m, "@I6@", "@I7@");
+  assert.equal(Object.keys(m.persons).length, 5);
+  assert.equal(Object.keys(m.families).length, 2);
+  assert.deepEqual(childrenOf(m, "@I1@").sort(), ["@I4@", "@I5@"]);
+  assert.deepEqual(parentsOf(m, "@I5@").sort(), ["@I1@", "@I3@"]);
+  assert.deepEqual(parentsOf(m, "@I1@"), ["@I6@"]);
+});
