@@ -13,6 +13,8 @@ export interface PersonPatch {
   deathPlace?: string;
   /** Mark as deceased even without a date. */
   deceased?: boolean;
+  /** Hide death details in the app for this person. */
+  hideDeath?: boolean;
   notes?: string[];
 }
 
@@ -52,6 +54,10 @@ export function patchPerson(tree: Tree, id: string, patch: PersonPatch): Tree {
     }
     if (ev.date || ev.place) p.birth = ev;
     else delete p.birth;
+  }
+  if (patch.hideDeath !== undefined) {
+    if (patch.hideDeath) p.hideDeath = true;
+    else delete p.hideDeath;
   }
   if (patch.deathDate !== undefined || patch.deathPlace !== undefined || patch.deceased !== undefined) {
     const ev = { ...(p.death ?? {}) };

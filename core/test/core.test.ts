@@ -126,3 +126,14 @@ test("kinship in Russian", () => {
   assert.equal(kinship(t, "@I2@", "@I8@").label, "мать");
   assert.equal(kinship(t, "@I3@", "@I1@").label, "внучка");
 });
+
+test("hideDeath hides years, death events and reminders", async () => {
+  const { timeline, upcomingDates } = await import("../events.js");
+  const t = parseGedcom("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /B/\n1 BIRT\n2 DATE 5 MAR 1990\n1 DEAT\n2 DATE 7 APR 2008\n0 TRLR\n");
+  const p = t.persons["@I1@"];
+  assert.equal(lifeSpan(p), "1990 – 2008");
+  p.hideDeath = true;
+  assert.equal(lifeSpan(p), "1990");
+  assert.equal(timeline(t).some((e) => e.kind === "death"), false);
+  assert.equal(upcomingDates(t, new Date(2026, 2, 1), 400).length, 0);
+});

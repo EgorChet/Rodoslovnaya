@@ -27,6 +27,8 @@ export interface Person {
   sex: Sex;
   birth?: LifeEvent;
   death?: LifeEvent;
+  /** Show this person without death details (date, place, reminders). Set by the admin. */
+  hideDeath?: boolean;
   /** True when the person has no death record and is not very old. */
   living: boolean;
   notes: string[];

@@ -26,6 +26,7 @@ const form = reactive({
   deceased: isEdit.value ? Boolean(p.death) : false,
   deathDate: isEdit.value ? (p.death?.date?.text ?? "") : "",
   deathPlace: isEdit.value ? p.death?.place ?? "" : "",
+  hideDeath: isEdit.value ? Boolean(p.hideDeath) : false,
   notes: isEdit.value ? p.notes.join("\n\n") : "",
 });
 
@@ -100,6 +101,7 @@ async function save() {
     deceased: form.deceased,
     deathDate: form.deceased ? form.deathDate : "",
     deathPlace: form.deceased ? form.deathPlace : "",
+    hideDeath: form.deceased && form.hideDeath,
     notes: form.notes.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean),
   };
   try {
@@ -154,6 +156,10 @@ async function save() {
         <input v-model="form.deathDate" class="input" autocomplete="off" autocapitalize="characters" />
         <label class="label">Место смерти</label>
         <input v-model="form.deathPlace" class="input" autocomplete="off" />
+        <label class="label" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px">
+          <input v-model="form.hideDeath" type="checkbox" style="width: 22px; height: 22px; flex: none" />
+          <span>Скрыть смерть в приложении: без даты, места и напоминаний. Данные остаются в базе.</span>
+        </label>
       </template>
 
       <label class="label">Заметки (абзацы разделяйте пустой строкой)</label>

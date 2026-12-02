@@ -81,6 +81,7 @@ export function yearOf(e: Person["birth"]): number | undefined {
 /** "1906 – 1990", "1944", "1869 – ?" */
 export function lifeSpan(p: Person): string {
   const b = yearOf(p.birth);
+  if (p.hideDeath) return b !== undefined ? String(b) : "";
   const d = yearOf(p.death);
   if (b === undefined && d === undefined) return "";
   if (p.death && d === undefined) return `${b ?? "?"} – ?`;

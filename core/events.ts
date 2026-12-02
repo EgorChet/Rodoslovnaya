@@ -21,7 +21,7 @@ export function timeline(tree: Tree): TimelineEvent[] {
     if (b?.year !== undefined) {
       out.push({ kind: "birth", year: b.year, month: b.month, day: b.day, personIds: [p.id], place: p.birth?.place, text: b.text });
     }
-    const d = p.death?.date;
+    const d = p.hideDeath ? undefined : p.death?.date;
     if (d?.year !== undefined) {
       out.push({ kind: "death", year: d.year, month: d.month, day: d.day, personIds: [p.id], place: p.death?.place, text: d.text });
     }
@@ -64,6 +64,7 @@ export function upcomingDates(tree: Tree, today: Date, windowDays = 30): Upcomin
   };
 
   for (const p of Object.values(tree.persons)) {
+    if (p.hideDeath) continue; // no reminders about a person whose death is hidden
     const b = p.birth?.date;
     if (b && !b.qualifier) consider("birth", [p.id], b.month, b.day, b.year, p.living);
     const d = p.death?.date;
@@ -89,7 +90,7 @@ export function placeIndex(tree: Tree): Map<string, Set<string>> {
   };
   for (const p of Object.values(tree.persons)) {
     add(p.birth?.place, p.id);
-    add(p.death?.place, p.id);
+    if (!p.hideDeath) add(p.death?.place, p.id);
   }
   return map;
 }
