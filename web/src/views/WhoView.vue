@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
+import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { useTree } from "@/stores/tree";
 
@@ -34,7 +35,7 @@ function skip() {
       <input v-model="query" type="search" placeholder="Имя или фамилия" enterkeyhint="search" autocomplete="off" autocapitalize="off" autofocus />
     </label>
 
-    <p v-if="tree.loading && !tree.tree" class="sub pad">Загружаем дерево…</p>
+    <Loader v-if="tree.loading && !tree.tree" />
     <template v-else-if="query.trim()">
       <p v-if="!results.length" class="sub pad">Никого не нашли. Попробуйте только фамилию.</p>
       <button v-for="p in results" :key="p.id" class="pick" @click="choose(p.id)">

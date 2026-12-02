@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import Icon from "@/components/Icon.vue";
+import Logo from "@/components/Logo.vue";
 import InstallCard from "@/components/InstallCard.vue";
 import { useAuth } from "@/stores/auth";
 
@@ -34,7 +34,7 @@ function demo() {
 <template>
   <main class="page" style="display: grid; min-height: 100dvh; align-content: center; gap: 22px">
     <div>
-      <div class="avatar big" style="margin-bottom: 18px; background: var(--accent); color: var(--accent-ink); border-radius: 22px"><Icon name="tree" :size="38" /></div>
+      <Logo :size="72" style="margin-bottom: 18px" />
       <h1 class="page-title" style="margin: 0 0 6px; font-size: 34px">Родословная</h1>
       <p class="sub">Семейный архив. Введите пароль, который вам дали.</p>
     </div>

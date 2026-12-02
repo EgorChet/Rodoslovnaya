@@ -14,16 +14,22 @@
     <title>Родословная</title>
     <style>
       html, body { margin: 0; background: #f4efe6; }
-      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f4efe6; color: #211c15; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-      .boot-inner { display: grid; justify-items: center; gap: 14px; }
-      .boot-logo { width: 64px; height: 64px; border-radius: 18px; background: #a3431f; display: grid; place-items: center; color: #fffdf8; }
-      .boot-name { font-family: Georgia, serif; font-size: 20px; font-weight: 600; }
-      @media (prefers-color-scheme: dark) { html, body, .boot { background: #15120e; color: #efe8db; } .boot-logo { background: #e48a62; color: #1b0f08; } }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f4efe6; color: #211c15; font-family: Georgia, serif; --a: #a3431f; --i: #fffdf8; }
+      .boot-inner { display: grid; justify-items: center; gap: 16px; }
+      .boot-name { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+      .boot .b { stroke-dasharray: 1; stroke-dashoffset: 1; animation: g 2.2s cubic-bezier(.23,1,.32,1) infinite; }
+      .boot .b2 { animation-delay: .25s; } .boot .b3 { animation-delay: .45s; }
+      .boot .n { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: p 2.2s cubic-bezier(.23,1,.32,1) infinite; }
+      .boot .n1 { animation-delay: .6s; } .boot .n2 { animation-delay: .75s; }
+      @keyframes g { 0% { stroke-dashoffset: 1; } 35%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+      @keyframes p { 0% { transform: scale(0); } 25%, 85% { transform: scale(1); } 100% { transform: scale(1); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot .b { stroke-dashoffset: 0; animation: none; } .boot .n { transform: scale(1); animation: none; } }
+      @media (prefers-color-scheme: dark) { html, body, .boot { background: #15120e; color: #efe8db; } .boot { --a: #e48a62; --i: #1b0f08; } }
     </style>
   </head>
   <body>
     <div id="app">
-      <div class="boot"><div class="boot-inner"><div class="boot-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.8V12M6 12h12M6 12V8.2M18 12V8.2M12 15.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4ZM6 3.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4ZM18 3.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z"/></svg></div><div class="boot-name">Родословная</div></div></div>
+      <div class="boot"><div class="boot-inner"><svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--a)"/><g fill="none" stroke="var(--i)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="b b1" pathLength="1" d="M32 43.5V40M18 40H46M18 40V36M46 40V36"/><path class="b b2" pathLength="1" d="M18 28V24M11 24H25M11 24V20M25 24V20"/><path class="b b2" pathLength="1" d="M46 28V24M39 24H53M39 24V20M53 24V20"/></g><g fill="var(--i)"><circle class="n n0" cx="32" cy="48" r="4.5"/><circle class="n n1" cx="18" cy="32" r="4"/><circle class="n n1" cx="46" cy="32" r="4"/><circle class="n n2" cx="11" cy="16" r="4"/><circle class="n n2" cx="25" cy="16" r="4"/><circle class="n n2" cx="39" cy="16" r="4"/><circle class="n n2" cx="53" cy="16" r="4"/></g></svg><div class="boot-name">Родословная</div></div></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

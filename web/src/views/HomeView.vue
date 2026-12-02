@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ancestorDepth, upcomingDates } from "@core/events";
 import Icon from "@/components/Icon.vue";
+import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { daysText, plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
@@ -41,7 +42,7 @@ function label(u: (typeof upcoming.value)[number]): string {
     </template>
 
     <template v-else>
-      <p v-if="tree.loading && !tree.tree" class="sub pad">Загружаем древо…</p>
+      <Loader v-if="tree.loading && !tree.tree" />
       <div v-else-if="tree.error" class="card" style="margin-top: 14px">
         <p class="err" style="margin: 0 0 10px">{{ tree.error }}</p>
         <button class="btn ghost" @click="tree.load()">Повторить</button>
