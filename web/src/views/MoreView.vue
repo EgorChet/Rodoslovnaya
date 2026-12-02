@@ -3,7 +3,8 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import PersonRow from "@/components/PersonRow.vue";
-import { download } from "@/shared/api";
+import { writeGedcom } from "@core/gedcomWrite";
+import { saveTextFile } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -36,20 +37,11 @@ function applyTheme(v: string) {
   else document.documentElement.setAttribute("data-theme", v);
 }
 
-const busy = ref(false);
 const message = ref("");
-async function exportGedcom() {
-  if (!auth.token) return;
-  busy.value = true;
-  message.value = "";
-  try {
-    await download("/api/export.ged", auth.token, "rodoslovnaya.ged");
-    message.value = "Файл сохранён.";
-  } catch (e) {
-    message.value = e instanceof Error ? e.message : "Не удалось скачать";
-  } finally {
-    busy.value = false;
-  }
+function exportGedcom() {
+  if (!tree.tree) return;
+  saveTextFile("rodoslovnaya.ged", writeGedcom(tree.tree));
+  message.value = "Файл сохранён.";
 }
 function changeMe() {
   tree.setMe(null);
@@ -83,7 +75,7 @@ function logout() {
 
     <template v-if="auth.isAdmin">
       <div class="section-title">Данные</div>
-      <button class="btn ghost block" :disabled="busy" @click="exportGedcom"><Icon name="download" :size="20" />Скачать GEDCOM</button>
+      <button class="btn ghost block" @click="exportGedcom"><Icon name="download" :size="20" />Скачать GEDCOM</button>
       <p v-if="message" class="faint" style="margin: 8px 4px 0">{{ message }}</p>
       <button class="btn ghost block" style="margin-top: 8px" @click="tree.load()">Обновить из базы</button>
     </template>

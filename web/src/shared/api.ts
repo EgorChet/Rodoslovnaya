@@ -1,5 +1,9 @@
-/** Thin fetch wrapper. In production VITE_API_URL points at the Render API. */
-const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+/** Supabase over plain fetch: password sign-in (Auth) and the one JSON document that holds the tree (REST). */
+const URL_BASE = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "").replace(/\/$/, "");
+const ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? "";
+export const ADMIN_EMAIL = ((import.meta.env.VITE_ADMIN_EMAIL as string | undefined) ?? "").toLowerCase();
+export const FAMILY_EMAIL = ((import.meta.env.VITE_FAMILY_EMAIL as string | undefined) ?? "").toLowerCase();
+export const configured = Boolean(URL_BASE && ANON_KEY && ADMIN_EMAIL && FAMILY_EMAIL);
 
 export class ApiError extends Error {
   constructor(
@@ -10,32 +14,59 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit & { token?: string | null } = {}): Promise<T> {
-  const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
-  if (init.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
-  if (init.token) headers.Authorization = `Bearer ${init.token}`;
+async function call<T>(path: string, init: RequestInit, token?: string): Promise<T> {
+  if (!configured) throw new ApiError(0, "Сервер ещё не настроен. Откройте демо.");
+  const headers: Record<string, string> = { apikey: ANON_KEY, ...(init.headers as Record<string, string> | undefined) };
+  headers.Authorization = `Bearer ${token ?? ANON_KEY}`;
+  if (init.body) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers });
+    res = await fetch(`${URL_BASE}${path}`, { ...init, headers });
   } catch {
     throw new ApiError(0, "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.");
   }
   if (!res.ok) {
     let msg = res.statusText;
     try {
-      msg = ((await res.json()) as { error?: string }).error ?? msg;
+      const j = (await res.json()) as { message?: string; error_description?: string; msg?: string };
+      msg = j.message ?? j.error_description ?? j.msg ?? msg;
     } catch {
       /* keep status text */
     }
     throw new ApiError(res.status, msg);
   }
-  return (await res.json()) as T;
+  const text = await res.text(); // writes with return=minimal answer 201/204 with an empty body
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export async function download(path: string, token: string, filename: string): Promise<void> {
-  const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new ApiError(res.status, "Не удалось скачать файл");
-  const url = URL.createObjectURL(await res.blob());
+export type AuthResult = { access_token: string; refresh_token: string; expires_in: number; user: { email: string } };
+
+export const signIn = (email: string, password: string) =>
+  call<AuthResult>("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email, password }) });
+
+export const refreshSession = (refreshToken: string) =>
+  call<AuthResult>("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) });
+
+export async function readTree<T>(token: string): Promise<T | null> {
+  const rows = await call<{ value: T }[]>("/rest/v1/app_state?key=eq.tree&select=value", { method: "GET" }, token);
+  return rows[0]?.value ?? null;
+}
+
+export async function writeTree(token: string, tree: unknown): Promise<void> {
+  await call<void>(
+    "/rest/v1/app_state?on_conflict=key",
+    {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ key: "tree", value: tree, updated_at: new Date().toISOString() }),
+    },
+    token,
+  );
+}
+
+/** Save text as a file on the phone (share sheet / downloads). */
+export function saveTextFile(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;

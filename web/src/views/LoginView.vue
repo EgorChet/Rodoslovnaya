@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
+import InstallCard from "@/components/InstallCard.vue";
 import { useAuth } from "@/stores/auth";
 
 const auth = useAuth();
@@ -43,6 +44,7 @@ function demo() {
       <p v-if="error" class="err" role="alert">{{ error }}</p>
       <button class="btn block" style="margin-top: 14px" :disabled="busy || !password">{{ busy ? "Входим…" : "Войти" }}</button>
     </form>
+    <InstallCard />
     <button class="btn ghost" @click="demo">Посмотреть демо (выдуманная семья)</button>
   </main>
 </template>

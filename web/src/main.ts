@@ -2,7 +2,10 @@ import { createPinia } from "pinia";
 import { createApp } from "vue";
 import App from "./App.vue";
 import { router } from "./router";
+import { listenForInstall } from "./shared/install";
 import "./assets/theme.css";
+
+listenForInstall();
 
 try {
   const t = localStorage.getItem("rodoslovnaya.theme");

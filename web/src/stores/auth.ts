@@ -1,10 +1,11 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { api } from "@/shared/api";
+import { ADMIN_EMAIL, ApiError, FAMILY_EMAIL, refreshSession, signIn, type AuthResult } from "@/shared/api";
 
 const KEY = "rodoslovnaya.auth";
 
-type Saved = { token: string; role: "admin" | "viewer" } | { demo: true };
+type Session = { access: string; refresh: string; expiresAt: number; role: "admin" | "viewer" };
+type Saved = Session | { demo: true };
 
 function read(): Saved | null {
   try {
@@ -16,16 +17,16 @@ function read(): Saved | null {
 
 export const useAuth = defineStore("auth", () => {
   const saved = read();
-  const token = ref<string | null>(saved && "token" in saved ? saved.token : null);
-  const role = ref<"admin" | "viewer" | null>(saved && "token" in saved ? saved.role : null);
+  const session = ref<Session | null>(saved && "access" in saved ? saved : null);
   const demo = ref(Boolean(saved && "demo" in saved));
 
-  const signedIn = computed(() => Boolean(token.value) || demo.value);
+  const signedIn = computed(() => Boolean(session.value) || demo.value);
+  const role = computed(() => session.value?.role ?? null);
   const isAdmin = computed(() => role.value === "admin");
 
   function persist() {
     try {
-      if (token.value && role.value) localStorage.setItem(KEY, JSON.stringify({ token: token.value, role: role.value }));
+      if (session.value) localStorage.setItem(KEY, JSON.stringify(session.value));
       else if (demo.value) localStorage.setItem(KEY, JSON.stringify({ demo: true }));
       else localStorage.removeItem(KEY);
     } catch {
@@ -33,30 +34,56 @@ export const useAuth = defineStore("auth", () => {
     }
   }
 
-  async function login(password: string) {
-    const res = await api<{ token: string; role: "admin" | "viewer" }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ password }),
-    });
-    token.value = res.token;
-    role.value = res.role;
+  function adopt(r: AuthResult) {
+    session.value = {
+      access: r.access_token,
+      refresh: r.refresh_token,
+      expiresAt: Date.now() + (r.expires_in - 30) * 1000,
+      role: r.user.email.toLowerCase() === ADMIN_EMAIL ? "admin" : "viewer",
+    };
     demo.value = false;
     persist();
   }
 
+  /** One password field: the same box serves the admin and the family, so try both accounts. */
+  async function login(password: string) {
+    for (const email of [ADMIN_EMAIL, FAMILY_EMAIL]) {
+      try {
+        adopt(await signIn(email, password));
+        return;
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 400 || e.status === 401)) continue;
+        throw e;
+      }
+    }
+    throw new ApiError(401, "wrong password");
+  }
+
+  /** A valid access token; refreshed silently when it is about to expire. */
+  async function accessToken(): Promise<string> {
+    const s = session.value;
+    if (!s) throw new ApiError(401, "Нужно войти");
+    if (Date.now() < s.expiresAt) return s.access;
+    try {
+      adopt(await refreshSession(s.refresh));
+    } catch (e) {
+      if (e instanceof ApiError && e.status !== 0) logout();
+      throw e;
+    }
+    return session.value!.access;
+  }
+
   function startDemo() {
-    token.value = null;
-    role.value = null;
+    session.value = null;
     demo.value = true;
     persist();
   }
 
   function logout() {
-    token.value = null;
-    role.value = null;
+    session.value = null;
     demo.value = false;
     persist();
   }
 
-  return { token, role, demo, signedIn, isAdmin, login, startDemo, logout };
+  return { session, demo, signedIn, role, isAdmin, login, accessToken, startDemo, logout };
 });

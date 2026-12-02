@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseGedcom, parseDate } from "../../core/gedcom.js";
-import { kinship } from "../../core/kinship.js";
-import { lifeSpan } from "../../core/graph.js";
+import { parseGedcom, parseDate } from "../gedcom.js";
+import { kinship } from "../kinship.js";
+import { lifeSpan } from "../graph.js";
 
 // A tiny made-up family: Me (Anna) <- Father (Boris) <- Grandfather (Viktor) <- Great-grandfather (Pavel).
 // Viktor's brother Oleg has a son Igor, who has a son Denis (a third cousin of Anna's generation is checked below).

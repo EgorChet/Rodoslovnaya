@@ -1,6 +1,6 @@
 // Fictional demo family. Nothing here is real.
-import { parseGedcom } from "../../../core/gedcom.js";
-import type { Tree } from "../../../core/types.js";
+import { parseGedcom } from "./gedcom.js";
+import type { Tree } from "./types.js";
 
 const DEMO_GEDCOM = `0 HEAD
 1 CHAR UTF-8

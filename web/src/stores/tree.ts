@@ -4,7 +4,9 @@ import type { PersonPatch, Relation } from "@core/edit";
 import { childrenOf, displayName, lifeSpan, parentsOf, siblingsOf, spousesOf } from "@core/graph";
 import { kinship } from "@core/kinship";
 import type { Person, Tree } from "@core/types";
-import { api } from "@/shared/api";
+import { demoTree } from "@core/demoTree";
+import { addRelative as addRelativeTo, patchPerson } from "@core/edit";
+import { readTree, writeTree } from "@/shared/api";
 import { useAuth } from "./auth";
 
 /** Lowercase and fold ё to е so "Алёшин" is found by "алешин". */
@@ -45,10 +47,14 @@ export const useTree = defineStore("tree", () => {
     loading.value = true;
     error.value = "";
     try {
-      tree.value = auth.demo ? await api<Tree>("/api/demo/tree") : await api<Tree>("/api/tree", { token: auth.token });
+      if (auth.demo) tree.value = demoTree();
+      else {
+        const t = await readTree<Tree>(await auth.accessToken());
+        if (!t) throw new Error("Дерево ещё не загружено в базу.");
+        tree.value = t;
+      }
     } catch (e) {
       error.value = e instanceof Error ? e.message : "Не удалось загрузить дерево";
-      if ((e as { status?: number }).status === 401) auth.logout();
     } finally {
       loading.value = false;
     }
@@ -107,16 +113,23 @@ export const useTree = defineStore("tree", () => {
     return hits.slice(0, limit).map((h) => h.p);
   }
 
-  // --- admin edits (the server enforces the role again) ---
-  async function patch(id: string, data: PersonPatch) {
+  // --- admin edits: change a copy, save it, and only then show it (RLS in Supabase enforces "admin only") ---
+  async function commit(next: Tree) {
     const auth = useAuth();
-    tree.value = await api<Tree>(`/api/persons/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(data), token: auth.token });
+    if (auth.demo) throw new Error("В демо правки не сохраняются.");
+    await writeTree(await auth.accessToken(), next);
+    tree.value = next;
+  }
+  async function patch(id: string, data: PersonPatch) {
+    if (!tree.value) throw new Error("Дерево не загружено");
+    await commit(patchPerson(tree.value, id, data));
   }
   async function addRelative(anchorId: string, rel: Relation, data: PersonPatch) {
-    const auth = useAuth();
-    const before = new Set(Object.keys(tree.value?.persons ?? {}));
-    tree.value = await api<Tree>("/api/persons", { method: "POST", body: JSON.stringify({ anchorId, relation: rel, ...data }), token: auth.token });
-    return Object.keys(tree.value.persons).find((id) => !before.has(id));
+    if (!tree.value) throw new Error("Дерево не загружено");
+    const before = new Set(Object.keys(tree.value.persons));
+    const next = addRelativeTo(tree.value, anchorId, rel, data);
+    await commit(next);
+    return Object.keys(next.persons).find((id) => !before.has(id));
   }
 
   return { tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
