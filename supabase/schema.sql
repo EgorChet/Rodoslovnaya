@@ -21,3 +21,6 @@ create policy "admin can update" on rodoslovnaya_state
   for update to authenticated
   using ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example')
   with check ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');
+
+-- This project does not auto-grant API access to new tables, so grant it explicitly (RLS above still decides who can do what).
+grant select, insert, update on rodoslovnaya_state to authenticated;
