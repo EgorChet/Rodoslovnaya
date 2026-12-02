@@ -132,5 +132,10 @@ export const useTree = defineStore("tree", () => {
     return Object.keys(next.persons).find((id) => !before.has(id));
   }
 
-  return { tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  /** Replace the whole tree (admin: loading a fresh GEDCOM export). */
+  async function replaceAll(next: Tree) {
+    await commit(next);
+  }
+
+  return { replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
 });

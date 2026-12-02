@@ -3,8 +3,11 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import PersonRow from "@/components/PersonRow.vue";
+import { parseGedcom } from "@core/gedcom";
 import { writeGedcom } from "@core/gedcomWrite";
+import type { Tree } from "@core/types";
 import { saveTextFile } from "@/shared/api";
+import { plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -43,6 +46,37 @@ function exportGedcom() {
   saveTextFile("rodoslovnaya.ged", writeGedcom(tree.tree));
   message.value = "Файл сохранён.";
 }
+const pending = ref<Tree | null>(null);
+const uploading = ref(false);
+async function pickFile(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0];
+  (e.target as HTMLInputElement).value = "";
+  if (!f) return;
+  message.value = "";
+  try {
+    const t = parseGedcom(new TextDecoder("utf-8").decode(await f.arrayBuffer()), new Date());
+    if (!Object.keys(t.persons).length) throw new Error("В файле нет людей. Нужен файл GEDCOM (.ged).");
+    pending.value = t;
+  } catch (err) {
+    message.value = err instanceof Error ? err.message : "Не удалось прочитать файл";
+  }
+}
+async function confirmUpload() {
+  if (!pending.value) return;
+  uploading.value = true;
+  try {
+    const keep = tree.tree?.rootId;
+    pending.value.rootId = keep && pending.value.persons[keep] ? keep : undefined;
+    await tree.replaceAll(pending.value);
+    message.value = `Загружено: ${Object.keys(pending.value.persons).length} ${plural(Object.keys(pending.value.persons).length, "человек", "человека", "человек")}.`;
+    pending.value = null;
+  } catch (err) {
+    message.value = err instanceof Error ? err.message : "Не удалось сохранить";
+  } finally {
+    uploading.value = false;
+  }
+}
+
 function changeMe() {
   tree.setMe(null);
   try {
@@ -77,6 +111,14 @@ function logout() {
       <div class="section-title">Данные</div>
       <button class="btn ghost block" @click="exportGedcom"><Icon name="download" :size="20" />Скачать GEDCOM</button>
       <p v-if="message" class="faint" style="margin: 8px 4px 0">{{ message }}</p>
+      <label class="btn ghost block" style="margin-top: 8px; cursor: pointer"><Icon name="plus" :size="20" />Загрузить GEDCOM<input type="file" accept=".ged,.gedcom,text/plain" hidden @change="pickFile" /></label>
+      <div v-if="pending" class="card" style="margin-top: 8px">
+        <p style="margin: 0 0 10px">В файле {{ Object.keys(pending.persons).length }} {{ plural(Object.keys(pending.persons).length, "человек", "человека", "человек") }}. Заменить ими текущее дерево?</p>
+        <div style="display: flex; gap: 8px">
+          <button class="btn" style="flex: 1" :disabled="uploading" @click="confirmUpload">{{ uploading ? "Загружаем…" : "Заменить" }}</button>
+          <button class="btn ghost" :disabled="uploading" @click="pending = null">Отмена</button>
+        </div>
+      </div>
       <button class="btn ghost block" style="margin-top: 8px" @click="tree.load()">Обновить из базы</button>
     </template>
 
