@@ -1,20 +1,23 @@
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run.
--- 1) Table with the whole tree as one JSON document.
-create table if not exists app_state (
+-- The anon key is public, so anyone could try to sign up. Access is therefore tied to the two
+-- fixed accounts (admin + family), not to "any signed-in user". Also turn OFF sign-ups:
+-- Authentication -> Sign In / Providers -> "Allow new users to sign up" = off.
+
+create table if not exists rodoslovnaya_state (
   key text primary key,
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
-alter table app_state enable row level security;
+alter table rodoslovnaya_state enable row level security;
 
--- 2) Everyone who is signed in (admin or family) can read.
-create policy "signed in can read" on app_state
-  for select to authenticated using (true);
+create policy "admin and family can read" on rodoslovnaya_state
+  for select to authenticated
+  using ((auth.jwt() ->> 'email') in ('admin@rodoslovnaya.example', 'family@rodoslovnaya.example'));
 
--- 3) Only the admin account can write. Replace the email with your admin email (same as VITE_ADMIN_EMAIL).
-create policy "admin can insert" on app_state
+create policy "admin can insert" on rodoslovnaya_state
   for insert to authenticated with check ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');
-create policy "admin can update" on app_state
+
+create policy "admin can update" on rodoslovnaya_state
   for update to authenticated
   using ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example')
   with check ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');

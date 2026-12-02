@@ -50,7 +50,7 @@ if (local) {
     console.error("Set SUPABASE_URL and SUPABASE_SERVICE_KEY, or pass --local.");
     process.exit(1);
   }
-  const res = await fetch(`${url}/rest/v1/app_state?on_conflict=key`, {
+  const res = await fetch(`${url}/rest/v1/rodoslovnaya_state?on_conflict=key`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ key: "tree", value: tree, updated_at: new Date().toISOString() }),

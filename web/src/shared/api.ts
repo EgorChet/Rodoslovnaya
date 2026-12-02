@@ -48,13 +48,13 @@ export const refreshSession = (refreshToken: string) =>
   call<AuthResult>("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) });
 
 export async function readTree<T>(token: string): Promise<T | null> {
-  const rows = await call<{ value: T }[]>("/rest/v1/app_state?key=eq.tree&select=value", { method: "GET" }, token);
+  const rows = await call<{ value: T }[]>("/rest/v1/rodoslovnaya_state?key=eq.tree&select=value", { method: "GET" }, token);
   return rows[0]?.value ?? null;
 }
 
 export async function writeTree(token: string, tree: unknown): Promise<void> {
   await call<void>(
-    "/rest/v1/app_state?on_conflict=key",
+    "/rest/v1/rodoslovnaya_state?on_conflict=key",
     {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
