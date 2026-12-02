@@ -228,10 +228,6 @@ input, textarea { caret-color: var(--accent); }
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow); }
 .err { color: var(--danger); font-size: 14px; margin: 8px 0 0; }
 
-/* route fade: short, state-only */
-.fade-enter-active { transition: opacity 140ms var(--ease-out); }
-.fade-enter-from { opacity: 0; }
-
 /* hover only where a pointer can hover (stops sticky hover on touch) */
 @media (hover: hover) and (pointer: fine) {
   .row:hover { background: var(--surface-alt); }
