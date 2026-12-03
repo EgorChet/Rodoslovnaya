@@ -10,10 +10,12 @@ const props = defineProps<{ personId: string }>();
 const auth = useAuth();
 const tree = useTree();
 const made = ref("");
+const isMain = (p: PhotoRow) => tree.person(props.personId)?.avatar === p.thumb_path;
 async function makeMain(p: PhotoRow) {
   try {
-    await tree.patch(props.personId, { avatar: p.thumb_path });
-    made.value = "Главное фото выбрано";
+    const remove = isMain(p);
+    await tree.patch(props.personId, { avatar: remove ? "" : p.thumb_path });
+    made.value = remove ? "Главное фото убрано" : "Главное фото выбрано";
     setTimeout(() => (made.value = ""), 2500);
   } catch (e) {
     made.value = e instanceof Error ? e.message : "Не удалось";
@@ -89,7 +91,7 @@ async function hide(p: PhotoRow) {
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>
-            <button class="btn" style="flex: 2" @click="makeMain(open)">Сделать главным фото</button>
+            <button class="btn" style="flex: 2" @click="makeMain(open)">{{ isMain(open) ? "Убрать главное фото" : "Сделать главным фото" }}</button>
             <button v-if="auth.isAdmin" class="btn danger" style="flex: 1" @click="hide(open)">Скрыть</button>
           </div>
         </div>
