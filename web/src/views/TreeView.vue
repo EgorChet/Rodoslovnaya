@@ -2,10 +2,14 @@
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Avatar from "@/components/Avatar.vue";
+import EditSheet from "@/components/EditSheet.vue";
+import Icon from "@/components/Icon.vue";
+import { useAuth } from "@/stores/auth";
 import PersonRow from "@/components/PersonRow.vue";
 import { useTree } from "@/stores/tree";
 
 const tree = useTree();
+const auth = useAuth();
 const route = useRoute();
 const router = useRouter();
 const mode = ref<"up" | "down">("up");
@@ -63,6 +67,40 @@ const descendants = computed(() => {
   return out;
 });
 
+/** Tap on a card: a small sheet asks whether to open the person or look at the tree from them. */
+const peek = ref<string | null>(null);
+const adding = ref<{ personId: string; mode: "father" | "mother" | "child" | "spouse" } | null>(null);
+const toast = ref("");
+function say(m: string) {
+  toast.value = m;
+  setTimeout(() => (toast.value = ""), 2200);
+}
+function openPerson(id: string) {
+  peek.value = null;
+  void router.push(`/person/${encodeURIComponent(id)}`);
+}
+function centre(id: string) {
+  peek.value = null;
+  go(id);
+}
+/** The person a slot in row `level` belongs to as a parent: the slot's child in the row below. */
+function parentOfSlot(level: number, slot: number): string | undefined {
+  return rows.value[level - 1]?.[Math.floor(slot / 2)];
+}
+function addParent(level: number, slot: number) {
+  const pid = parentOfSlot(level, slot);
+  if (pid) adding.value = { personId: pid, mode: slot % 2 === 0 ? "father" : "mother" };
+}
+const near = computed(() => {
+  const id = focusId.value;
+  if (!id) return [];
+  return [
+    { title: "Супруг(а)", ids: tree.spouses(id) },
+    { title: "Братья и сёстры", ids: tree.siblings(id) },
+    { title: "Дети", ids: tree.children(id) },
+  ].filter((g) => g.ids.length);
+});
+const focusPerson = computed(() => tree.person(focusId.value));
 function go(id: string) {
   void router.push(`/tree/${encodeURIComponent(id)}`);
 }
@@ -71,6 +109,16 @@ function go(id: string) {
 <template>
   <main class="page">
     <h1 class="page-title">Древо</h1>
+
+    <div v-if="focusPerson" class="focus-head">
+      <Avatar :person="focusPerson" />
+      <div class="main">
+        <div class="name">{{ tree.name(focusPerson.id) }}</div>
+        <div class="meta">Древо построено от этого человека</div>
+      </div>
+      <button v-if="focusId !== tree.rootId" class="mini-btn" @click="go(tree.rootId!)"><Icon name="user" :size="16" /> Ко мне</button>
+    </div>
+
     <div class="seg" style="margin-bottom: 14px">
       <button :class="{ on: mode === 'up' }" @click="mode = 'up'">Предки</button>
       <button :class="{ on: mode === 'down' }" @click="mode = 'down'">Потомки</button>
@@ -79,9 +127,9 @@ function go(id: string) {
     <p v-if="!focusId" class="sub">Дерево ещё не загружено.</p>
 
     <template v-else-if="mode === 'up'">
-      <p class="faint" style="margin: 0 4px 10px">Нажмите на карточку, чтобы сделать её центром. Слева отец, справа мать.</p>
+      <p class="faint" style="margin: 0 4px 10px">Нажмите на карточку: можно открыть человека или построить древо от него. Пунктирные «+» — места, где можно добавить родителя.</p>
       <div class="pedigree">
-        <button v-if="rows[0]?.[0]" class="ped-card focus" :class="tree.person(rows[0][0]!)!.sex" @click="$router.push(`/person/${encodeURIComponent(rows[0][0]!)}`)">
+        <button v-if="rows[0]?.[0]" class="ped-card focus" :class="tree.person(rows[0][0]!)!.sex" @click="peek = rows[0][0]!">
           <div class="n" style="font-size: 15px; font-family: var(--font-name)">{{ tree.name(rows[0][0]!) }}</div>
           <div class="y" style="font-size: 12px">{{ tree.years(rows[0][0]!) }} · {{ tree.relation(rows[0][0]!) }}</div>
         </button>
@@ -89,19 +137,43 @@ function go(id: string) {
           <div class="faint" style="margin: 0 2px 4px">{{ g.label }}</div>
           <div v-for="(chunk, ki) in g.chunks" :key="ki" class="ped-row" style="margin-bottom: 6px" :style="{ gridTemplateColumns: `repeat(${chunk.length}, minmax(0, 1fr))` }">
             <template v-for="(id, ci) in chunk" :key="ci">
-              <button v-if="id && tree.person(id)" class="ped-card" :class="tree.person(id)!.sex" style="min-height: 52px" @click="go(id)">
+              <button v-if="id && tree.person(id)" class="ped-card" :class="tree.person(id)!.sex" style="min-height: 52px" @click="peek = id">
                 <Avatar v-if="g.level < 3" :person="tree.person(id)!" small />
                 <div v-if="g.level < 4" class="n wrap"><span class="nm">{{ tree.person(id)!.given.split(" ")[0] }}</span><span class="nm">{{ tree.person(id)!.surname }}</span></div>
                 <div v-else class="n"><span class="nm">{{ tree.person(id)!.given.charAt(0) }}.</span><span class="nm">{{ tree.person(id)!.surname }}</span></div>
                 <div class="y">{{ g.level < 4 ? tree.years(id) : tree.person(id)!.birth?.date?.year ?? "" }}</div>
+              </button>
+              <button
+                v-else-if="!auth.demo && parentOfSlot(g.level, ki * PER_ROW + ci)"
+                class="ped-card empty add"
+                style="min-height: 52px"
+                :aria-label="(ki * PER_ROW + ci) % 2 === 0 ? 'Добавить отца' : 'Добавить мать'"
+                @click="addParent(g.level, ki * PER_ROW + ci)"
+              >
+                <div class="n">+</div>
+                <div v-if="g.level < 4" class="y">{{ (ki * PER_ROW + ci) % 2 === 0 ? "отец" : "мать" }}</div>
               </button>
               <div v-else class="ped-card empty" style="min-height: 52px"><div class="n">—</div></div>
             </template>
           </div>
         </section>
       </div>
-      <p class="faint" style="margin: 12px 4px">В дальних рядах — инициал, фамилия и год. Нажмите на карточку, чтобы открыть человека.</p>
-      <PersonRow v-if="focusId" :id="focusId" relation style="margin-top: 8px" />
+
+      <template v-if="near.length || focusPerson">
+        <div class="section-title">Рядом с этим человеком</div>
+        <div v-for="g in near" :key="g.title" style="margin-bottom: 8px">
+          <div class="faint" style="margin: 0 4px 4px">{{ g.title }}</div>
+          <div class="tag-chips">
+            <button v-for="id in g.ids" :key="id" class="near-chip" @click="peek = id">
+              <Avatar v-if="tree.person(id)" :person="tree.person(id)!" small /><span>{{ tree.person(id)!.given.split(" ")[0] }}</span>
+            </button>
+          </div>
+        </div>
+        <div v-if="!auth.demo && focusPerson" class="tag-chips" style="margin-top: 4px">
+          <button class="chip-btn" @click="adding = { personId: focusPerson.id, mode: 'spouse' }">+ Супруг(а)</button>
+          <button class="chip-btn" @click="adding = { personId: focusPerson.id, mode: 'child' }">+ Ребёнок</button>
+        </div>
+      </template>
     </template>
 
     <template v-else>
@@ -110,6 +182,34 @@ function go(id: string) {
       <div v-for="d in descendants" :key="d.id" :style="{ paddingLeft: `${Math.min(d.depth, 4) * 14}px` }" style="margin-top: 8px">
         <PersonRow :id="d.id" />
       </div>
+      <button v-if="!auth.demo && focusPerson" class="btn block" style="margin-top: 14px" @click="adding = { personId: focusPerson.id, mode: 'child' }"><Icon name="plus" :size="20" />Добавить ребёнка</button>
     </template>
+
+    <Transition name="sheet" appear>
+      <div v-if="peek && tree.person(peek)" class="sheet-back" @click.self="peek = null">
+        <div class="sheet">
+          <div class="sheet-grab"></div>
+          <div class="focus-head" style="border: 0; padding: 0; background: none">
+            <Avatar :person="tree.person(peek)!" big />
+            <div class="main">
+              <div class="name" style="font-size: 20px">{{ tree.name(peek) }}</div>
+              <div class="meta">{{ tree.years(peek) }}<span v-if="tree.relation(peek)"> · {{ tree.relation(peek) }}</span></div>
+            </div>
+          </div>
+          <button class="btn block" style="margin-top: 14px" @click="openPerson(peek)">Открыть страницу человека</button>
+          <button v-if="peek !== focusId" class="btn ghost block" style="margin-top: 8px" @click="centre(peek)"><Icon name="tree" :size="20" />Показать древо от него</button>
+          <button class="btn ghost block" style="margin-top: 8px" @click="peek = null">Закрыть</button>
+        </div>
+      </div>
+    </Transition>
+
+    <EditSheet
+      v-if="adding && tree.person(adding.personId)"
+      :person="tree.person(adding.personId)!"
+      :mode="adding.mode"
+      @close="adding = null"
+      @saved="() => { adding = null; say('Сохранено'); }"
+    />
+    <div v-if="toast" class="toast">{{ toast }}</div>
   </main>
 </template>

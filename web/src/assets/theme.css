@@ -333,3 +333,12 @@ input, textarea { caret-color: var(--accent); }
 @media (min-width: 960px) {
   .home-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
 }
+.focus-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; border-radius: var(--radius, 16px); background: var(--surface); border: 1px solid var(--border); }
+.focus-head .main { min-width: 0; flex: 1; }
+.focus-head .name { font-weight: 600; }
+.focus-head .meta { font-size: 13px; color: var(--text-muted); }
+.ped-card.empty.add { border-color: var(--accent); color: var(--accent); cursor: pointer; text-align: center; }
+.ped-card.empty.add .n { font-size: 20px; display: block; text-align: center; }
+.ped-card.empty.add .y { color: var(--accent); text-align: center; }
+.near-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-weight: 600; font-size: 15px; }
+.near-chip .avatar.small { margin: 0; }
