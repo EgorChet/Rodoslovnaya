@@ -32,19 +32,24 @@ const C = ref(300);
 const zoom = ref(1);
 const pos = ref({ x: 0, y: 0 });
 
-const scale = computed(() => Math.max(C.value / nat.value.w, C.value / nat.value.h) * zoom.value);
+const cover = computed(() => Math.max(C.value / nat.value.w, C.value / nat.value.h));
+const contain = computed(() => Math.min(C.value / nat.value.w, C.value / nat.value.h));
+/** Zoom 1 = photo fills the square; the smallest zoom shows the whole photo. */
+const zoomMin = computed(() => contain.value / cover.value);
+const scale = computed(() => cover.value * zoom.value);
 const w = computed(() => nat.value.w * scale.value);
 const h = computed(() => nat.value.h * scale.value);
 const hasAvatar = computed(() => Boolean(tree.person(props.personId)?.avatar));
 
 function clamp() {
-  pos.value = { x: Math.min(0, Math.max(C.value - w.value, pos.value.x)), y: Math.min(0, Math.max(C.value - h.value, pos.value.y)) };
+  const fit = (p: number, size: number) => (size <= C.value ? (C.value - size) / 2 : Math.min(0, Math.max(C.value - size, p)));
+  pos.value = { x: fit(pos.value.x, w.value), y: fit(pos.value.y, h.value) };
 }
 function setZoom(z: number) {
   const z0 = scale.value;
   const cx = (C.value / 2 - pos.value.x) / z0;
   const cy = (C.value / 2 - pos.value.y) / z0;
-  zoom.value = Math.min(4, Math.max(1, z));
+  zoom.value = Math.min(4, Math.max(zoomMin.value, z));
   pos.value = { x: C.value / 2 - cx * scale.value, y: C.value / 2 - cy * scale.value };
   clamp();
 }
@@ -59,7 +64,7 @@ async function startCrop(url: string) {
   nat.value = { w: el.naturalWidth, h: el.naturalHeight };
   await nextTick();
   C.value = box.value?.clientWidth ?? 300;
-  zoom.value = 1;
+  zoom.value = zoomMin.value;
   pos.value = { x: (C.value - w.value) / 2, y: (C.value - h.value) / 2 };
 }
 
@@ -153,7 +158,8 @@ async function save() {
     if (!ctx) throw new Error("Не удалось обработать фото");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, out, out);
-    ctx.drawImage(img.value, -pos.value.x / scale.value, -pos.value.y / scale.value, C.value / scale.value, C.value / scale.value, 0, 0, out, out);
+    const k = out / C.value;
+    ctx.drawImage(img.value, pos.value.x * k, pos.value.y * k, w.value * k, h.value * k);
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.86));
     if (!blob) throw new Error("Не удалось сохранить фото");
     const path = `p/${crypto.randomUUID()}-a.jpg`;
@@ -211,7 +217,7 @@ async function removeAvatar() {
           <div ref="box" class="crop" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel">
             <img ref="img" :src="src" alt="" draggable="false" :style="{ width: w + 'px', height: h + 'px', transform: `translate(${pos.x}px, ${pos.y}px)` }" />
           </div>
-          <input class="zoom" type="range" min="1" max="4" step="0.01" :value="zoom" aria-label="Приблизить" @input="setZoom(Number(($event.target as HTMLInputElement).value))" />
+          <input class="zoom" type="range" :min="zoomMin" max="4" step="0.01" :value="zoom" aria-label="Приблизить" @input="setZoom(Number(($event.target as HTMLInputElement).value))" />
           <p v-if="error" class="err">{{ error }}</p>
           <div style="display: flex; gap: 10px; margin-top: 14px">
             <button class="btn ghost" style="flex: 1" :disabled="busy" @click="step = 'choose'">Назад</button>
@@ -224,8 +230,8 @@ async function removeAvatar() {
 </template>
 
 <style scoped>
-.crop { position: relative; width: min(100%, 340px); aspect-ratio: 1; margin: 12px auto 8px; overflow: hidden; border-radius: 16px; background: #000; touch-action: none; cursor: grab; user-select: none; }
+.crop { position: relative; width: min(100%, 340px); aspect-ratio: 1; margin: 12px auto 8px; overflow: hidden; border-radius: 16px; background: #fff; touch-action: none; cursor: grab; user-select: none; }
 .crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
-.crop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.6); border: 2px solid #fff; pointer-events: none; }
+.crop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.55); border: 2px solid #fff; pointer-events: none; }
 .zoom { width: min(100%, 340px); display: block; margin: 8px auto 0; accent-color: var(--accent); height: 40px; }
 </style>
