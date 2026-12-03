@@ -120,7 +120,9 @@ function logout() {
     <button class="btn ghost block" style="margin-top: 8px" @click="changeMe"><Icon name="user" :size="20" />Выбрать другого человека</button>
 
     <div class="section-title">Семья</div>
-    <button class="btn ghost block" @click="router.push('/history')">История изменений</button>
+    <button class="btn ghost block" @click="router.push('/relation')">Кто кем приходится</button>
+    <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/stats')">Древо в цифрах</button>
+    <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/history')">История изменений</button>
 
     <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/help')">Как пользоваться</button>
 

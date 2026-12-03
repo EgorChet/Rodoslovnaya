@@ -44,6 +44,24 @@ function when(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
+const gaps = computed(() => {
+  if (!tree.tree || !tree.rootId) return [];
+  const out: { id: string; what: string }[] = [];
+  const seen = new Set<string>();
+  const walk = (id: string, depth: number) => {
+    if (depth > 4 || seen.has(id)) return;
+    seen.add(id);
+    const p = tree.person(id);
+    if (!p) return;
+    if (depth > 0 && !p.birth?.date) out.push({ id, what: "нет даты рождения" });
+    else if (depth > 0 && !p.birth?.place) out.push({ id, what: "нет места рождения" });
+    const [f, m] = tree.fatherMother(id);
+    if (f) walk(f, depth + 1);
+    if (m) walk(m, depth + 1);
+  };
+  walk(tree.rootId, 0);
+  return out.slice(0, 4);
+});
 const meNoPhoto = computed(() => !auth.demo && tree.rootId && !tree.person(tree.rootId)?.avatar);
 
 const results = computed(() => tree.search(query.value));
@@ -108,6 +126,11 @@ function label(u: (typeof upcoming.value)[number]): string {
 
         <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
         <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
+
+        <template v-if="gaps.length && !auth.demo">
+          <div class="section-title">Помогите дополнить</div>
+          <PersonRow v-for="g in gaps" :id="g.id" :key="g.id" :extra="g.what" />
+        </template>
 
         <template v-if="recent.length">
           <div class="section-title">Что нового</div>

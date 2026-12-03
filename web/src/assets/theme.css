@@ -318,3 +318,6 @@ input, textarea { caret-color: var(--accent); }
 .home-actions { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 14px; }
 .home-actions .btn { padding-inline: 8px; }
 .news { display: block; margin-bottom: 8px; line-height: 1.4; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-grid .card { margin: 0; }
+.stat-n { font-family: var(--font-name); font-size: 32px; line-height: 1.1; }

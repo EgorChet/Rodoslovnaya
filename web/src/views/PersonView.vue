@@ -65,6 +65,19 @@ function avatarDone(m: string) {
   toast.value = m;
   setTimeout(() => (toast.value = ""), 2500);
 }
+async function share() {
+  const url = location.href;
+  try {
+    if (navigator.share) await navigator.share({ title: tree.name(id.value), url });
+    else {
+      await navigator.clipboard.writeText(url);
+      toast.value = "Ссылка скопирована";
+      setTimeout(() => (toast.value = ""), 2000);
+    }
+  } catch {
+    /* cancelled */
+  }
+}
 function saved(newId?: string) {
   toast.value = "Сохранено";
   setTimeout(() => (toast.value = ""), 2000);
@@ -146,6 +159,7 @@ function saved(newId?: string) {
           </template>
 
           <RouterLink :to="`/tree/${encodeURIComponent(id)}`" class="btn ghost block" style="margin-top: 24px"><Icon name="tree" :size="20" />Показать в древе</RouterLink>
+          <button class="btn ghost block" style="margin-top: 8px" @click="share">Отправить ссылку на эту страницу</button>
         </div>
 
         <div class="pv-3">
