@@ -65,9 +65,9 @@ const WORD = { birth: "родился(лась)", death: "умер(ла)", marri
           <div class="main">
             <div class="name">{{ u.personIds.map((id) => tree.name(id)).join(" и ") }}</div>
             <div class="meta">{{ soonLabel(u) }}</div>
-            <div class="meta">{{ u.day }} {{ MONTHS_GEN[u.month - 1] }}</div>
+            <div class="meta" style="display: flex; align-items: center; gap: 8px; margin-top: 2px">{{ u.day }} {{ MONTHS_GEN[u.month - 1] }}<span class="when" :class="{ hot: u.inDays <= 1 }">{{ daysText(u.inDays) }}</span></div>
           </div>
-          <span class="when" :class="{ hot: u.inDays <= 1 }">{{ daysText(u.inDays) }}</span>
+          <span class="chev"><Icon name="chevron" :size="18" /></span>
         </RouterLink>
       </section>
     </template>
