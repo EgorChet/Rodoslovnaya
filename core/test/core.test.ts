@@ -229,3 +229,11 @@ test("a child can be added to the chosen marriage and divorce is remembered", as
   t = setMarriage(t, "@I1@", w2, { divorced: true });
   assert.equal(isDivorced(t, "@I1@", w2), true);
 });
+
+test("a main photo can be set and removed", async () => {
+  const { patchPerson } = await import("../edit.js");
+  const t = parseGedcom("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /B/\n0 TRLR\n");
+  const t2 = patchPerson(t, "@I1@", { avatar: "p/x-t.jpg" });
+  assert.equal(t2.persons["@I1@"].avatar, "p/x-t.jpg");
+  assert.equal(patchPerson(t2, "@I1@", { avatar: "" }).persons["@I1@"].avatar, undefined);
+});

@@ -294,3 +294,19 @@ input, textarea { caret-color: var(--accent); }
   font-weight: 600; font-size: 14px; white-space: nowrap; transition: transform 160ms var(--ease-out);
 }
 .mini-btn:active { transform: scale(0.96); }
+
+/* ---------- photos ---------- */
+.photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.photo { aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--surface-alt); padding: 0; transition: transform 160ms var(--ease-out); }
+.photo:active { transform: scale(0.97); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-wait { display: block; width: 100%; height: 100%; }
+.lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.88); display: grid; place-items: center; padding: 14px; overflow: auto; }
+.lightbox-inner { width: 100%; max-width: 720px; }
+.lightbox-inner img { width: 100%; max-height: 72dvh; object-fit: contain; border-radius: 10px; background: #000; display: block; }
+.lightbox-cap { color: #fff; margin-top: 10px; }
+.lightbox-cap .faint { color: #cfc8ba; }
+
+.chips-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 2px 2px; -webkit-overflow-scrolling: touch; }
+.chip-btn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.chip-btn.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }

@@ -27,6 +27,8 @@ export interface Person {
   sex: Sex;
   birth?: LifeEvent;
   death?: LifeEvent;
+  /** Storage path of the small version of the person's main photo (shown as the avatar). */
+  avatar?: string;
   /** Show this person without death details (date, place, reminders). Set by the admin. */
   hideDeath?: boolean;
   /** True when the person has no death record and is not very old. */

@@ -22,6 +22,8 @@ export interface PersonPatch {
   divorced?: boolean;
   /** Only when adding a child: the other parent (a spouse of the anchor), or "none" when unknown. Default: first marriage. */
   withSpouseId?: string;
+  /** Main photo (storage path of the small version); empty string removes it. */
+  avatar?: string;
   notes?: string[];
 }
 
@@ -61,6 +63,10 @@ export function patchPerson(tree: Tree, id: string, patch: PersonPatch): Tree {
     }
     if (ev.date || ev.place) p.birth = ev;
     else delete p.birth;
+  }
+  if (patch.avatar !== undefined) {
+    if (patch.avatar) p.avatar = patch.avatar;
+    else delete p.avatar;
   }
   if (patch.hideDeath !== undefined) {
     if (patch.hideDeath) p.hideDeath = true;

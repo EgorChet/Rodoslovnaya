@@ -48,6 +48,7 @@ watch(
     <nav aria-label="Разделы">
       <RouterLink to="/"><Icon name="home" /><span>Главная</span></RouterLink>
       <RouterLink :to="`/tree/${encodeURIComponent(tree.rootId ?? '')}`" :class="{ on: route.name === 'tree' }"><Icon name="tree" /><span>Древо</span></RouterLink>
+      <RouterLink to="/photos"><Icon name="photo" /><span>Фото</span></RouterLink>
       <RouterLink to="/timeline"><Icon name="clock" /><span>Лента</span></RouterLink>
       <RouterLink to="/more"><Icon name="more" /><span>Ещё</span></RouterLink>
     </nav>

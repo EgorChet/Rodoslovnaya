@@ -7,8 +7,10 @@ import EditSheet from "@/components/EditSheet.vue";
 import MarriageSheet from "@/components/MarriageSheet.vue";
 import MergeSheet from "@/components/MergeSheet.vue";
 import PersonNotes from "@/components/PersonNotes.vue";
+import PersonPhotos from "@/components/PersonPhotos.vue";
 import PersonRow from "@/components/PersonRow.vue";
-import { dateRu, eventRu, initials } from "@/shared/format";
+import Avatar from "@/components/Avatar.vue";
+import { dateRu, eventRu } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -69,7 +71,7 @@ function saved(newId?: string) {
 
     <template v-if="p">
       <div style="display: flex; align-items: center; gap: 14px; margin: 8px 0 12px">
-        <div class="avatar big" :class="p.sex">{{ initials(p) }}</div>
+        <Avatar :person="p" big />
         <div style="min-width: 0">
           <h1 class="page-title" style="margin: 0; font-size: 26px">{{ tree.name(id) }}</h1>
           <div class="sub" style="margin-top: 2px">{{ tree.years(id) }}</div>
@@ -139,6 +141,7 @@ function saved(newId?: string) {
         </div>
 
         <div class="pv-3">
+          <PersonPhotos :person-id="id" />
           <PersonNotes :person-id="id" />
 
           <div class="section">

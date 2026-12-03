@@ -69,3 +69,36 @@ create policy "admin moderates notes" on rodoslovnaya_notes for update to authen
   using ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example') with check ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');
 grant select, insert, update on rodoslovnaya_notes to authenticated;
 revoke all on rodoslovnaya_notes from anon;
+
+-- ---------- Photos: private bucket (JPEG only, <= 2 MB each; the app shrinks photos on the phone) + captions/albums ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 2097152, array['image/jpeg'])
+on conflict (id) do update set file_size_limit = 2097152, allowed_mime_types = array['image/jpeg'], public = false;
+create policy "family reads photos" on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (auth.jwt() ->> 'email') in ('admin@rodoslovnaya.example', 'family@rodoslovnaya.example'));
+create policy "family uploads photos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (auth.jwt() ->> 'email') in ('admin@rodoslovnaya.example', 'family@rodoslovnaya.example'));
+create policy "admin deletes photos" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');
+
+create table if not exists rodoslovnaya_photos (
+  id uuid primary key default gen_random_uuid(),
+  person_id text,                                   -- null = a general photo
+  album text not null default '' check (char_length(album) <= 60),
+  path text not null,
+  thumb_path text not null,
+  caption text not null default '' check (char_length(caption) <= 300),
+  year text not null default '' check (char_length(year) <= 20),
+  author text not null check (char_length(author) between 1 and 80),
+  created_at timestamptz not null default now(),
+  hidden boolean not null default false
+);
+alter table rodoslovnaya_photos enable row level security;
+create policy "both read photos" on rodoslovnaya_photos for select to authenticated
+  using ((auth.jwt() ->> 'email') in ('admin@rodoslovnaya.example', 'family@rodoslovnaya.example'));
+create policy "both add photos" on rodoslovnaya_photos for insert to authenticated
+  with check ((auth.jwt() ->> 'email') in ('admin@rodoslovnaya.example', 'family@rodoslovnaya.example') and hidden = false);
+create policy "admin moderates photos" on rodoslovnaya_photos for update to authenticated
+  using ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example') with check ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');
+grant select, insert, update on rodoslovnaya_photos to authenticated;
+revoke all on rodoslovnaya_photos from anon;

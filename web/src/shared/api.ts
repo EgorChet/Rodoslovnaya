@@ -117,3 +117,44 @@ export const listNotes = (token: string, personId: string) =>
 export async function hideNote(token: string, id: string): Promise<void> {
   await call<void>(`/rest/v1/rodoslovnaya_notes?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hidden: true }) }, token);
 }
+
+// ---------- photos (private storage bucket + a table with captions) ----------
+export type PhotoRow = { id: string; person_id: string | null; album: string; path: string; thumb_path: string; caption: string; year: string; author: string; created_at: string };
+
+export async function uploadPhotoFile(token: string, path: string, blob: Blob): Promise<void> {
+  if (!configured) throw new ApiError(0, "Сервер ещё не настроен.");
+  let res: Response;
+  try {
+    res = await fetch(`${URL_BASE}/storage/v1/object/photos/${path}`, {
+      method: "POST",
+      headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}`, "Content-Type": "image/jpeg", "x-upsert": "false" },
+      body: blob,
+    });
+  } catch {
+    throw new ApiError(0, "Нет связи с сервером. Проверьте интернет.");
+  }
+  if (!res.ok) throw new ApiError(res.status, res.status === 413 ? "Фото слишком большое" : "Не удалось загрузить фото");
+}
+
+const blobCache = new Map<string, string>();
+/** Download a private photo and give back a local URL for <img>. Cached for the session. */
+export async function photoUrl(token: string, path: string): Promise<string> {
+  const hit = blobCache.get(path);
+  if (hit) return hit;
+  const res = await fetch(`${URL_BASE}/storage/v1/object/authenticated/photos/${path}`, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new ApiError(res.status, "Не удалось открыть фото");
+  const url = URL.createObjectURL(await res.blob());
+  blobCache.set(path, url);
+  return url;
+}
+
+export async function addPhotoRow(token: string, row: Pick<PhotoRow, "person_id" | "album" | "path" | "thumb_path" | "caption" | "year" | "author">): Promise<void> {
+  await call<void>("/rest/v1/rodoslovnaya_photos", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }, token);
+}
+export const listPhotos = (token: string, personId: string) =>
+  call<PhotoRow[]>(`/rest/v1/rodoslovnaya_photos?person_id=eq.${encodeURIComponent(personId)}&hidden=eq.false&order=created_at.asc&select=*`, { method: "GET" }, token);
+export async function hidePhoto(token: string, id: string): Promise<void> {
+  await call<void>(`/rest/v1/rodoslovnaya_photos?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hidden: true }) }, token);
+}
+export const listAllPhotos = (token: string) =>
+  call<PhotoRow[]>("/rest/v1/rodoslovnaya_photos?hidden=eq.false&order=created_at.desc&limit=1000&select=*", { method: "GET" }, token);

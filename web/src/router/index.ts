@@ -18,6 +18,7 @@ export const router = createRouter({
     { path: "/tree/:id?", name: "tree", component: () => import("@/views/TreeView.vue") },
     { path: "/person/:id", name: "person", component: () => import("@/views/PersonView.vue") },
     { path: "/timeline", name: "timeline", component: () => import("@/views/TimelineView.vue") },
+    { path: "/photos", name: "photos", component: () => import("@/views/PhotosView.vue") },
     { path: "/help", name: "help", component: () => import("@/views/HelpView.vue") },
     { path: "/history", name: "history", component: () => import("@/views/HistoryView.vue") },
     { path: "/more", name: "more", component: () => import("@/views/MoreView.vue") },

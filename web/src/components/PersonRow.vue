@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import Icon from "@/components/Icon.vue";
-import { initials } from "@/shared/format";
+import Avatar from "@/components/Avatar.vue";
 import { useTree } from "@/stores/tree";
 
 const props = defineProps<{ id: string; relation?: boolean; extra?: string; as?: "div" }>();
@@ -12,7 +12,7 @@ const p = computed(() => tree.person(props.id));
 
 <template>
   <component :is="as ?? RouterLink" v-if="p" :to="as ? undefined : `/person/${encodeURIComponent(id)}`" class="row">
-    <div class="avatar" :class="p.sex">{{ initials(p) }}</div>
+    <Avatar :person="p" />
     <div class="main">
       <div class="name">{{ tree.name(id) }}</div>
       <div class="meta">
