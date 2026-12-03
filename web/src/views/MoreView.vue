@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from "vue-router";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
@@ -96,6 +97,12 @@ async function confirmUpload() {
   }
 }
 
+const MENU = [
+  { to: "/relation", icon: "relation", title: "Кто кем приходится", text: "Выберите двух людей, и узнаете родство" },
+  { to: "/stats", icon: "chart", title: "Древо в цифрах", text: "Сколько людей, фамилии, места, долгожители" },
+  { to: "/history", icon: "clock", title: "История изменений", text: "Кто и что менял в древе" },
+  { to: "/help", icon: "help", title: "Как пользоваться", text: "Короткая инструкция для всей семьи" },
+];
 function changeMe() {
   tree.setMe(null);
   try {
@@ -120,11 +127,11 @@ function logout() {
     <button class="btn ghost block" style="margin-top: 8px" @click="changeMe"><Icon name="user" :size="20" />Выбрать другого человека</button>
 
     <div class="section-title">Семья</div>
-    <button class="btn ghost block" @click="router.push('/relation')">Кто кем приходится</button>
-    <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/stats')">Древо в цифрах</button>
-    <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/history')">История изменений</button>
-
-    <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/help')">Как пользоваться</button>
+    <RouterLink v-for="m in MENU" :key="m.to" :to="m.to" class="row menu">
+      <span class="menu-ico"><Icon :name="m.icon" :size="22" /></span>
+      <span class="main"><span class="name">{{ m.title }}</span><span class="meta">{{ m.text }}</span></span>
+      <span class="chev"><Icon name="chevron" :size="18" /></span>
+    </RouterLink>
 
     <div class="section-title">Размер текста</div>
     <div class="seg">

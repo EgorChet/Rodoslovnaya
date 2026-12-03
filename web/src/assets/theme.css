@@ -325,3 +325,8 @@ input, textarea { caret-color: var(--accent); }
 .chip.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .chip.tag button { min-height: 28px; padding: 0 4px; }
 .avatar-open { display: block; padding: 0; border-radius: 50%; cursor: zoom-in; }
+.when { flex: none; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-alt); color: var(--text-muted); white-space: nowrap; }
+.when.hot { background: var(--accent); color: var(--accent-ink); }
+.row.menu .meta { display: block; white-space: normal; }
+.row.menu .main { display: grid; gap: 2px; }
+.menu-ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-alt); color: var(--accent); }

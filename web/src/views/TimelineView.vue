@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
+import Avatar from "@/components/Avatar.vue";
 import Icon from "@/components/Icon.vue";
 import { timeline, upcomingDates } from "@core/events";
 import { dateRu } from "@/shared/format";
@@ -25,6 +26,24 @@ const decades = computed(() => {
   return [...map.entries()];
 });
 
+const MONTH_NOM = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const months = computed(() => {
+  const out: { key: string; title: string; list: typeof upcoming.value }[] = [];
+  const nowY = new Date().getFullYear();
+  for (const u of upcoming.value) {
+    const y = nowY + (u.month - 1 < new Date().getMonth() ? 1 : 0);
+    const key = `${y}-${u.month}`;
+    let g = out.find((x) => x.key === key);
+    if (!g) out.push((g = { key, title: `${MONTH_NOM[u.month - 1]}${y !== nowY ? " " + y : ""}`, list: [] }));
+    g.list.push(u);
+  }
+  return out;
+});
+const SOON_KIND: Record<string, string> = { birth: "День рождения", "death-anniversary": "Годовщина смерти", marriage: "Годовщина свадьбы" };
+function soonLabel(u: (typeof upcoming.value)[number]): string {
+  const base = u.kind === "birth" && !u.alive ? "День рождения (в памяти)" : SOON_KIND[u.kind];
+  return u.years ? `${base} · ${u.years} ${plural(u.years, "год", "года", "лет")}` : base;
+}
 const ICON = { birth: "birth", death: "death", marriage: "marriage", "death-anniversary": "death" } as const;
 const WORD = { birth: "родился(лась)", death: "умер(ла)", marriage: "свадьба" } as const;
 </script>
@@ -39,14 +58,18 @@ const WORD = { birth: "родился(лась)", death: "умер(ла)", marri
 
     <template v-if="tab === 'soon'">
       <p v-if="!upcoming.length" class="sub">В ближайший год памятных дат с точным днём нет.</p>
-      <RouterLink v-for="(u, i) in upcoming" :key="i" :to="`/person/${encodeURIComponent(u.personIds[0])}`" class="row">
-        <div class="avatar"><Icon :name="ICON[u.kind]" :size="22" /></div>
-        <div class="main">
-          <div class="name">{{ u.personIds.map((id) => tree.name(id)).join(" и ") }}</div>
-          <div class="meta">{{ u.day }} {{ MONTHS_GEN[u.month - 1] }} · {{ daysText(u.inDays) }}<span v-if="u.years"> · {{ u.years }} {{ plural(u.years, "год", "года", "лет") }}</span></div>
-        </div>
-        <span class="chev"><Icon name="chevron" :size="18" /></span>
-      </RouterLink>
+      <section v-for="m in months" :key="m.key">
+        <div class="section-title">{{ m.title }}</div>
+        <RouterLink v-for="(u, i) in m.list" :key="i" :to="`/person/${encodeURIComponent(u.personIds[0])}`" class="row">
+          <Avatar v-if="tree.person(u.personIds[0])" :person="tree.person(u.personIds[0])!" />
+          <div class="main">
+            <div class="name">{{ u.personIds.map((id) => tree.name(id)).join(" и ") }}</div>
+            <div class="meta">{{ soonLabel(u) }}</div>
+            <div class="meta">{{ u.day }} {{ MONTHS_GEN[u.month - 1] }}</div>
+          </div>
+          <span class="when" :class="{ hot: u.inDays <= 1 }">{{ daysText(u.inDays) }}</span>
+        </RouterLink>
+      </section>
     </template>
 
     <template v-else>
