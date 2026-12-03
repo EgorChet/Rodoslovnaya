@@ -18,6 +18,10 @@ export interface PersonPatch {
   /** Only when adding a spouse: date and place of the marriage. */
   marriageDate?: string;
   marriagePlace?: string;
+  /** Only when adding a spouse: they are divorced. */
+  divorced?: boolean;
+  /** Only when adding a child: the other parent (a spouse of the anchor), or "none" when unknown. Default: first marriage. */
+  withSpouseId?: string;
   notes?: string[];
 }
 
@@ -136,14 +140,20 @@ export function addRelative(tree: Tree, anchorId: string, relation: Relation, da
     const fam = newFamily(anchor.sex === "F" ? { wifeId: anchorId, husbandId: newId } : { husbandId: anchorId, wifeId: newId });
     a.spouseFamilyIds.push(fam.id);
     np.spouseFamilyIds.push(fam.id);
+    if (data.divorced) fam.divorced = true;
     if (data.marriageDate?.trim() || data.marriagePlace?.trim()) {
       fam.marriage = {};
       if (data.marriageDate?.trim()) fam.marriage.date = parseDate(data.marriageDate);
       if (data.marriagePlace?.trim()) fam.marriage.place = data.marriagePlace.trim();
     }
   } else {
-    // child: use the anchor's first family, or create one
-    let fam = a.spouseFamilyIds.map((fid) => t.families[fid]).find(Boolean);
+    // child: use the marriage with the chosen partner, else the first one, else create one
+    const fams = a.spouseFamilyIds.map((fid) => t.families[fid]).filter(Boolean);
+    const partnerOf = (f: Family) => (f.husbandId === anchorId ? f.wifeId : f.husbandId);
+    let fam: Family | undefined;
+    if (data.withSpouseId === "none") fam = fams.find((f) => !partnerOf(f));
+    else if (data.withSpouseId) fam = fams.find((f) => partnerOf(f) === data.withSpouseId);
+    else fam = fams[0];
     if (!fam) {
       fam = newFamily(anchor.sex === "F" ? { wifeId: anchorId } : { husbandId: anchorId });
       a.spouseFamilyIds.push(fam.id);
@@ -239,7 +249,7 @@ export function deletePerson(tree: Tree, id: string): Tree {
 }
 
 /** Set (or clear) the date and place of the marriage between two people who are already a couple. */
-export function setMarriage(tree: Tree, aId: string, bId: string, data: { date?: string; place?: string }): Tree {
+export function setMarriage(tree: Tree, aId: string, bId: string, data: { date?: string; place?: string; divorced?: boolean }): Tree {
   const t = clone(tree);
   const fam = Object.values(t.families).find(
     (f) => (f.husbandId === aId && f.wifeId === bId) || (f.husbandId === bId && f.wifeId === aId),
@@ -250,6 +260,8 @@ export function setMarriage(tree: Tree, aId: string, bId: string, data: { date?:
   if (data.place?.trim()) ev.place = data.place.trim();
   if (ev.date || ev.place) fam.marriage = ev;
   else delete fam.marriage;
+  if (data.divorced) fam.divorced = true;
+  else delete fam.divorced;
   t.updatedAt = new Date().toISOString();
   return t;
 }

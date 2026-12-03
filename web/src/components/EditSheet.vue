@@ -33,6 +33,8 @@ const form = reactive({
   marriageDate: "",
   marriagePlace: "",
   author: auth.actor,
+  divorced: false,
+  withSpouse: tree.spouses(props.person.id)[0] ?? "none",
 });
 
 function gedcomOf(x: Person): string {
@@ -115,7 +117,8 @@ async function save() {
     deathPlace: form.deceased ? form.deathPlace : "",
     hideDeath: form.deceased && form.hideDeath,
     notes: form.notes.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean),
-    ...(props.mode === "spouse" ? { marriageDate: form.marriageDate, marriagePlace: form.marriagePlace } : {}),
+    ...(props.mode === "spouse" ? { marriageDate: form.marriageDate, marriagePlace: form.marriagePlace, divorced: form.divorced } : {}),
+    ...(props.mode === "child" && tree.spouses(p.id).length ? { withSpouseId: form.withSpouse } : {}),
   };
   try {
     if (isEdit.value) {
@@ -177,10 +180,21 @@ async function save() {
         </label>
       </template>
 
+      <template v-if="mode === 'child' && tree.spouses(person.id).length">
+        <label class="label">От какого брака (второй родитель)</label>
+        <select v-model="form.withSpouse" class="select">
+          <option v-for="s in tree.spouses(person.id)" :key="s" :value="s">{{ tree.name(s) }}{{ tree.divorced(person.id, s) ? " (в разводе)" : "" }}</option>
+          <option value="none">Второй родитель неизвестен</option>
+        </select>
+      </template>
+
       <template v-if="mode === 'spouse'">
         <DateField v-model="form.marriageDate" label="Дата свадьбы" @error="(m) => (dateErrors.marriage = m)" />
         <label class="label">Место свадьбы</label>
         <input v-model="form.marriagePlace" class="input" autocomplete="off" />
+        <label class="label" style="display: flex; align-items: center; gap: 10px">
+          <input v-model="form.divorced" type="checkbox" style="width: 22px; height: 22px" /> Они в разводе
+        </label>
       </template>
 
       <label class="label">Заметки (абзацы разделяйте пустой строкой)</label>

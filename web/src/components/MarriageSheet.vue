@@ -11,7 +11,7 @@ const tree = useTree();
 const auth = useAuth();
 
 const cur = tree.marriageOf(props.personId, props.spouseId);
-const form = reactive({ date: cur?.date?.text ?? "", place: cur?.place ?? "", author: auth.actor });
+const form = reactive({ date: cur?.date?.text ?? "", place: cur?.place ?? "", divorced: tree.divorced(props.personId, props.spouseId), author: auth.actor });
 const show = ref(true);
 const busy = ref(false);
 const error = ref("");
@@ -35,7 +35,7 @@ async function save() {
   error.value = "";
   try {
     if (!auth.isAdmin) auth.setActor(form.author);
-    await tree.marriage(props.personId, props.spouseId, { date: form.date, place: form.place });
+    await tree.marriage(props.personId, props.spouseId, { date: form.date, place: form.place, divorced: form.divorced });
     emit("done");
     close();
   } catch (e) {
@@ -58,6 +58,11 @@ async function save() {
           <input v-model="form.author" class="input" autocomplete="name" />
         </template>
         <DateField v-model="form.date" label="Дата свадьбы" @error="(m) => (dateError = m)" />
+        <label class="label">Статус</label>
+        <div class="seg">
+          <button type="button" :class="{ on: !form.divorced }" @click="form.divorced = false">В браке</button>
+          <button type="button" :class="{ on: form.divorced }" @click="form.divorced = true">В разводе</button>
+        </div>
         <label class="label">Место свадьбы</label>
         <input v-model="form.place" class="input" autocomplete="off" />
         <p v-if="error" class="err">{{ error }}</p>

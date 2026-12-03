@@ -30,8 +30,21 @@ const merging = ref(false);
 const marrying = ref<string | null>(null);
 function marriageText(sp: string): string {
   const m = tree.marriageOf(id.value, sp);
-  return m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
+  const base = m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
+  return [base, tree.divorced(id.value, sp) ? "в разводе" : ""].filter(Boolean).join(" · ");
 }
+/** Children grouped by marriage, so "daughter from the first marriage" and "from the second" stay apart. */
+const childGroups = computed(() => {
+  const t = tree.tree;
+  const out: { fid: string; partner?: string; divorced: boolean; kids: string[] }[] = [];
+  if (!t || !p.value) return out;
+  for (const fid of p.value.spouseFamilyIds) {
+    const f = t.families[fid];
+    if (!f || !f.childIds.length) continue;
+    out.push({ fid, partner: f.husbandId === id.value ? f.wifeId : f.husbandId, divorced: Boolean(f.divorced), kids: f.childIds });
+  }
+  return out;
+});
 const confirmDelete = ref(false);
 async function removePerson() {
   try {
@@ -88,9 +101,11 @@ function saved(newId?: string) {
         </div>
       </template>
 
-      <template v-if="children.length">
-        <div class="section-title">Дети</div>
-        <PersonRow v-for="c in children" :id="c" :key="c" />
+      <template v-for="g in childGroups" :key="g.fid">
+        <div class="section-title">
+          {{ childGroups.length > 1 || g.partner ? `Дети${g.partner ? " от брака с " + tree.name(g.partner) : ""}${g.divorced ? " (в разводе)" : ""}` : "Дети" }}
+        </div>
+        <PersonRow v-for="c in g.kids" :id="c" :key="c" />
       </template>
 
       <template v-if="siblings.length">

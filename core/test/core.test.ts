@@ -211,3 +211,21 @@ test("diffTrees records only what changed and applyBefore undoes it", async () =
   assert.equal(Object.keys(back.persons).length, 1);
   assert.equal(Object.keys(back.families).length, 0);
 });
+
+test("a child can be added to the chosen marriage and divorce is remembered", async () => {
+  const { addRelative, setMarriage } = await import("../edit.js");
+  const { isDivorced, childrenOf } = await import("../graph.js");
+  let t = parseGedcom("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Dad /X/\n1 SEX M\n0 TRLR\n");
+  t = addRelative(t, "@I1@", "spouse", { given: "First", surname: "Wife", sex: "F", divorced: true });
+  t = addRelative(t, "@I1@", "spouse", { given: "Second", surname: "Wife", sex: "F" });
+  const [w1, w2] = Object.values(t.persons).filter((p) => p.id !== "@I1@").map((p) => p.id);
+  t = addRelative(t, "@I1@", "child", { given: "Varvara", surname: "X", withSpouseId: w1 });
+  t = addRelative(t, "@I1@", "child", { given: "Alisa", surname: "X", withSpouseId: w2 });
+  const kids = (w: string) => childrenOf(t, w).map((c) => t.persons[c].given);
+  assert.deepEqual(kids(w1), ["Varvara"]);
+  assert.deepEqual(kids(w2), ["Alisa"]);
+  assert.equal(isDivorced(t, "@I1@", w1), true);
+  assert.equal(isDivorced(t, "@I1@", w2), false);
+  t = setMarriage(t, "@I1@", w2, { divorced: true });
+  assert.equal(isDivorced(t, "@I1@", w2), true);
+});

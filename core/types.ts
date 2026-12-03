@@ -44,6 +44,8 @@ export interface Family {
   wifeId?: string;
   childIds: string[];
   marriage?: LifeEvent;
+  /** True when the couple divorced: they are shown as "бывшая жена" / "бывший муж". */
+  divorced?: boolean;
 }
 
 export interface Tree {

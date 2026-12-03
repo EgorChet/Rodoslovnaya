@@ -88,3 +88,8 @@ export function lifeSpan(p: Person): string {
   if (!p.death) return b !== undefined ? String(b) : "";
   return `${b ?? "?"} – ${d}`;
 }
+
+/** True when the two people were a couple that is marked as divorced. */
+export function isDivorced(tree: Tree, a: string, b: string): boolean {
+  return Object.values(tree.families).some((f) => f.divorced && ((f.husbandId === a && f.wifeId === b) || (f.husbandId === b && f.wifeId === a)));
+}

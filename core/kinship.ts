@@ -1,4 +1,4 @@
-import { ancestorDistances, spousesOf } from "./graph.js";
+import { ancestorDistances, isDivorced, spousesOf } from "./graph.js";
 import type { Sex, Tree } from "./types.js";
 
 /** Russian kinship term for a person of the given sex. */
@@ -86,14 +86,16 @@ export function kinship(tree: Tree, rootId: string, personId: string): Kinship {
 
   // Spouse of me.
   if (spousesOf(tree, rootId).includes(personId)) {
-    return { label: g(person.sex, "муж", "жена", "супруг(а)"), blood: false };
+    const ex = isDivorced(tree, rootId, personId) ? g(person.sex, "бывший ", "бывшая ", "бывший(ая) ") : "";
+    return { label: `${ex}${g(person.sex, "муж", "жена", "супруг(а)")}`, blood: false };
   }
   // Spouse of a blood relative: "жена брата", "муж тёти".
   for (const sp of spousesOf(tree, personId)) {
     const s = bloodSteps(tree, rootId, sp);
     if (s && tree.persons[sp]) {
       const rel = bloodLabel(s.a, s.b, tree.persons[sp].sex);
-      return { label: `${g(person.sex, "муж", "жена", "супруг(а)")} (${rel})`, blood: false };
+      const ex = isDivorced(tree, personId, sp) ? g(person.sex, "бывший ", "бывшая ", "бывший(ая) ") : "";
+      return { label: `${ex}${g(person.sex, "муж", "жена", "супруг(а)")} (${rel})`, blood: false };
     }
   }
   // Spouse of me has blood relatives: "родственник жены".

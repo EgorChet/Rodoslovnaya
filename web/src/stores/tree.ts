@@ -6,6 +6,7 @@ import { kinship } from "@core/kinship";
 import type { Person, Tree } from "@core/types";
 import { demoTree } from "@core/demoTree";
 import { addRelative as addRelativeTo, deletePerson, mergePersons, patchPerson, setMarriage } from "@core/edit";
+import { isDivorced } from "@core/graph";
 import { diffTrees, applyBefore } from "@core/history";
 import { addHistory, ApiError, markReverted, readTree, writeTreeIf, type HistoryRow } from "@/shared/api";
 import { useAuth } from "./auth";
@@ -153,9 +154,10 @@ export const useTree = defineStore("tree", () => {
     const next = await mutate(`Добавлен(а) ${who} (${REL_RU[rel]} для ${name(anchorId)})`, anchorId, (t) => addRelativeTo(t, anchorId, rel, data));
     return Object.keys(next.persons).find((pid) => !before.has(pid));
   }
-  async function marriage(aId: string, bId: string, data: { date?: string; place?: string }) {
+  async function marriage(aId: string, bId: string, data: { date?: string; place?: string; divorced?: boolean }) {
     await mutate(`Свадьба: ${name(aId)} и ${name(bId)}`, aId, (t) => setMarriage(t, aId, bId, data));
   }
+  const divorced = (aId: string, bId: string) => (tree.value ? isDivorced(tree.value, aId, bId) : false);
   /** The marriage event between two people, if one is recorded. */
   function marriageOf(aId: string, bId: string) {
     if (!tree.value) return undefined;
@@ -179,5 +181,5 @@ export const useTree = defineStore("tree", () => {
     await markReverted(await useAuth().accessToken(), row.id);
   }
 
-  return { revert, marriage, marriageOf, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  return { revert, marriage, marriageOf, divorced, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
 });
