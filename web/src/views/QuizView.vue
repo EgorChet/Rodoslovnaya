@@ -242,10 +242,11 @@ const QTEXT: Record<string, string> = {
           <button class="btn ghost block quiz-dunno" :disabled="busy" @click="dunno">Не знаю, дальше</button>
         </div>
         <p class="quiz-note" style="margin: 10px 4px 0">Не уверены? Просто нажмите «Не знаю, дальше». Это нормально.</p>
-        <div class="faint" style="margin: 12px 4px 0">
-          Вы уже ответили: {{ answered }}
-          <template v-if="skipped.length"> · Пропущено: {{ skipped.length }} <button class="mini-btn" style="margin-left: 6px" @click="resetSkipped">Вернуть пропущенные</button></template>
+        <div class="quiz-foot">
+          <span>Ответили: {{ answered }}</span>
+          <span v-if="skipped.length">Пропущено: {{ skipped.length }}</span>
         </div>
+        <button v-if="skipped.length" class="btn ghost block" style="margin-top: 8px" @click="resetSkipped">Вернуть пропущенные вопросы</button>
       </div>
 
       <div v-else class="card" style="text-align: center">
@@ -272,4 +273,5 @@ const QTEXT: Record<string, string> = {
 .quiz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .quiz-dunno { margin-top: 8px; }
 .quiz-note { color: var(--text-muted); font-size: 15px; line-height: 1.45; }
+.quiz-foot { display: flex; gap: 16px; margin: 12px 4px 0; color: var(--text-muted); font-size: 14px; }
 </style>
