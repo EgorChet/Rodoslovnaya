@@ -38,3 +38,48 @@ window.addEventListener("vite:preloadError", (e) => {
   }
   location.reload();
 });
+
+// An installed copy keeps its old files for a while. On every start and every return to the app, ask the server which
+// build is current; if it differs, fetch the fresh page and reload (once), otherwise show an "update" bar.
+async function checkForUpdate() {
+  if (!import.meta.env.PROD) return;
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: "no-store" });
+    const { build } = (await res.json()) as { build?: string };
+    if (!build || build === __APP_BUILD_ID__) return;
+    const refresh = async () => {
+      try {
+        await fetch(location.pathname, { cache: "reload" }); // replaces the cached copy of the page
+        for (const k of await caches.keys()) await caches.delete(k);
+      } catch {
+        /* ignore */
+      }
+      location.reload();
+    };
+    let tried = false;
+    try {
+      tried = sessionStorage.getItem("rodoslovnaya.updated") === build;
+      sessionStorage.setItem("rodoslovnaya.updated", build);
+    } catch {
+      /* ignore */
+    }
+    if (!tried) return void (await refresh());
+    if (document.getElementById("update-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "update-bar";
+    bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:100;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#a3431f;color:#fff;font:600 15px system-ui;display:flex;gap:12px;align-items:center;justify-content:space-between";
+    bar.innerHTML = "<span>Вышла новая версия</span>";
+    const btn = document.createElement("button");
+    btn.textContent = "Обновить";
+    btn.style.cssText = "min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#a3431f;font:700 15px system-ui";
+    btn.onclick = () => void refresh();
+    bar.appendChild(btn);
+    document.body.appendChild(bar);
+  } catch {
+    /* offline or no version file: stay as we are */
+  }
+}
+void checkForUpdate();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void checkForUpdate();
+});
