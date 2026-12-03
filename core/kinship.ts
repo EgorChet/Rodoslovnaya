@@ -76,6 +76,28 @@ function bloodSteps(tree: Tree, rootId: string, personId: string): { a: number; 
 }
 
 /** What `personId` is to `rootId`, in Russian. */
+/** Put a kinship phrase into the genitive: "внук" -> "внука", "двоюродная сестра" -> "двоюродной сестры". */
+export function genitive(phrase: string): string {
+  const irregular: Record<string, string> = { отец: "отца", мать: "матери", дочь: "дочери", прадочь: "прадочери" };
+  return phrase
+    .split(" ")
+    .map((w) => {
+      const base = w.replace(/^(пра)+/, "");
+      const prefix = w.slice(0, w.length - base.length);
+      if (irregular[base]) return prefix + irregular[base];
+      if (/(ый|ой|ий)$/.test(w)) return w.replace(/(ый|ой|ий)$/, "ого");
+      if (/ая$/.test(w)) return w.replace(/ая$/, "ой");
+      if (/яя$/.test(w)) return w.replace(/яя$/, "ей");
+      if (/[гкхжчшщ]а$/.test(w)) return w.replace(/а$/, "и");
+      if (/а$/.test(w)) return w.replace(/а$/, "ы");
+      if (/я$/.test(w)) return w.replace(/я$/, "и");
+      if (/ь$/.test(w)) return w.replace(/ь$/, "я");
+      if (/[бвгджзйклмнпрстфхцчшщ]$/.test(w)) return w + "а";
+      return w;
+    })
+    .join(" ");
+}
+
 export function kinship(tree: Tree, rootId: string, personId: string): Kinship {
   const person = tree.persons[personId];
   if (!person || !tree.persons[rootId]) return { label: "", blood: false };
@@ -95,14 +117,14 @@ export function kinship(tree: Tree, rootId: string, personId: string): Kinship {
     if (s && tree.persons[sp]) {
       const rel = bloodLabel(s.a, s.b, tree.persons[sp].sex);
       const ex = isDivorced(tree, personId, sp) ? g(person.sex, "бывший ", "бывшая ", "бывший(ая) ") : "";
-      return { label: `${ex}${g(person.sex, "муж", "жена", "супруг(а)")} (${rel})`, blood: false };
+      return { label: `${ex}${g(person.sex, "муж", "жена", "супруг(а)")} ${genitive(rel)}`, blood: false };
     }
   }
   // Spouse of me has blood relatives: "родственник жены".
   for (const mySp of spousesOf(tree, rootId)) {
     const s = bloodSteps(tree, mySp, personId);
     if (s) {
-      return { label: `по браку: ${bloodLabel(s.a, s.b, person.sex)} (${g(tree.persons[mySp].sex, "мужа", "жены")})`, blood: false };
+      return { label: `${bloodLabel(s.a, s.b, person.sex)} ${g(tree.persons[mySp].sex, "мужа", "жены")}`, blood: false };
     }
   }
   return { label: "", blood: false };

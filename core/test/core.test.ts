@@ -281,3 +281,14 @@ test("quiz: a former spouse's family is not followed, a current spouse's is fart
   const qs = buildQuestions(t, anna, new Date("2026-01-01"));
   assert.ok(!qs.some((q) => q.personId === ex));
 });
+
+import { genitive } from "../kinship.js";
+test("kinship phrases go into the genitive", () => {
+  assert.equal(genitive("внук"), "внука");
+  assert.equal(genitive("двоюродная сестра"), "двоюродной сестры");
+  assert.equal(genitive("прадедушка"), "прадедушки");
+  assert.equal(genitive("мать"), "матери");
+  assert.equal(genitive("тётя"), "тёти");
+  assert.equal(genitive("отец"), "отца");
+  assert.equal(genitive("дядя"), "дяди");
+});

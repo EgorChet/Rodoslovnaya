@@ -16,7 +16,7 @@ const result = computed(() => {
   if (a.value === b.value) return "Это один и тот же человек.";
   const k = kinship(tree.tree, a.value, b.value);
   if (!k.label) return "Родство в древе не найдено.";
-  return `${tree.name(b.value)} — это ${k.label} для: ${tree.name(a.value)}.`;
+  return `${tree.name(b.value)}: ${k.label}.\nОтносительно человека «${tree.name(a.value)}».`;
 });
 function swap() {
   [a.value, b.value] = [b.value, a.value];
@@ -32,6 +32,6 @@ function swap() {
     <button v-if="a && b" class="btn ghost block" style="margin: 10px 0" @click="swap">Поменять местами</button>
     <div style="height: 10px"></div>
     <PersonPicker v-model="b" label="Второй человек" />
-    <div v-if="result" class="card" style="margin-top: 16px; font-size: 18px; line-height: 1.5">{{ result }}</div>
+    <div v-if="result" class="card" style="margin-top: 16px; font-size: 18px; line-height: 1.5; white-space: pre-line">{{ result }}</div>
   </main>
 </template>
