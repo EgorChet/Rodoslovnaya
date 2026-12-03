@@ -349,3 +349,5 @@ input, textarea { caret-color: var(--accent); }
 .quiz-teaser .meta { font-size: 14px; color: var(--text-muted); }
 .chg { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 15px; line-height: 1.45; }
 .chg b { display: block; font-weight: 600; }
+.nudge { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; text-align: left; border-color: var(--accent); }
+.nudge > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.35; }

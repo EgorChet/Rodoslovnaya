@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import PhotoViewer from "@/components/PhotoViewer.vue";
+import Icon from "@/components/Icon.vue";
+import { plural } from "@/shared/format";
 import PhotoUploader from "@/components/PhotoUploader.vue";
 import { listAllPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
@@ -58,6 +60,12 @@ function show(p: PhotoRow) {
     <template v-else>
       <PhotoUploader :albums="albumNames" :album="album && album !== UNTAGGED ? album : ''" @done="uploaded" />
       <div v-if="message" class="card" style="margin-top: 10px"><b>{{ message }}</b><button v-if="untagged.length" class="mini-btn" style="margin-left: 8px" @click="(album = UNTAGGED), (message = '')">Показать без отметок</button></div>
+
+      <button v-if="untagged.length && album !== UNTAGGED" class="card nudge" @click="album = UNTAGGED">
+        <Icon name="user" :size="22" />
+        <span><b>{{ untagged.length }} {{ plural(untagged.length, "фото", "фото", "фото") }} без отметок</b><br /><span class="faint">Откройте и отметьте, кто на них</span></span>
+        <span class="chev"><Icon name="chevron" :size="18" /></span>
+      </button>
 
       <div v-if="albums.length" class="chips-row">
         <button class="chip-btn" :class="{ on: album === null }" @click="album = null">Все ({{ photos.length }})</button>
