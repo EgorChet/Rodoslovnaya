@@ -10,6 +10,7 @@ const route = useRoute();
 const router = useRouter();
 const mode = ref<"up" | "down">("up");
 const GEN = 4;
+const PER_ROW = typeof window !== "undefined" && window.matchMedia("(min-width: 960px)").matches ? 8 : 4;
 
 const focusId = computed(() => {
   const id = decodeURIComponent(String(route.params.id ?? ""));
@@ -40,7 +41,7 @@ const GEN_LABELS = ["", "Родители", "Бабушки и дедушки", 
 const gens = computed(() =>
   rows.value.slice(1).map((slots, i) => {
     const chunks: (string | undefined)[][] = [];
-    for (let k = 0; k < slots.length; k += 4) chunks.push(slots.slice(k, k + 4));
+    for (let k = 0; k < slots.length; k += PER_ROW) chunks.push(slots.slice(k, k + PER_ROW));
     return { label: GEN_LABELS[i + 1], level: i + 1, chunks };
   }),
 );

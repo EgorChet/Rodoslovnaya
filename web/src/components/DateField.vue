@@ -81,7 +81,7 @@ function digits(e: Event, field: "day" | "year", max: number) {
           <option value="BEF">до</option>
           <option value="AFT">после</option>
         </select>
-        <input class="input" inputmode="numeric" placeholder="число" :value="day" aria-label="День" @input="digits($event, 'day', 2)" />
+        <input class="input" inputmode="numeric" placeholder="день" :value="day" aria-label="День" @input="digits($event, 'day', 2)" />
         <select v-model="month" class="select" aria-label="Месяц">
           <option value="">месяц</option>
           <option v-for="(m, i) in MONTHS_RU" :key="m" :value="String(i + 1)">{{ m }}</option>

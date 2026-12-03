@@ -41,6 +41,25 @@ function applyTheme(v: string) {
 }
 
 const message = ref("");
+
+const ZOOM_KEY = "rodoslovnaya.zoom";
+const zoom = ref(readZoom());
+function readZoom(): string {
+  try {
+    return localStorage.getItem(ZOOM_KEY) ?? "1";
+  } catch {
+    return "1";
+  }
+}
+function setZoom(v: string) {
+  zoom.value = v;
+  document.documentElement.style.setProperty("--ui-zoom", v);
+  try {
+    localStorage.setItem(ZOOM_KEY, v);
+  } catch {
+    /* ignore */
+  }
+}
 function exportGedcom() {
   if (!tree.tree) return;
   saveTextFile("rodoslovnaya.ged", writeGedcom(tree.tree));
@@ -102,6 +121,15 @@ function logout() {
 
     <div class="section-title">Семья</div>
     <button class="btn ghost block" @click="router.push('/history')">История изменений</button>
+
+    <button class="btn ghost block" style="margin-top: 8px" @click="router.push('/help')">Как пользоваться</button>
+
+    <div class="section-title">Размер текста</div>
+    <div class="seg">
+      <button :class="{ on: zoom === '1' }" @click="setZoom('1')">Обычный</button>
+      <button :class="{ on: zoom === '1.18' }" @click="setZoom('1.18')">Крупный</button>
+      <button :class="{ on: zoom === '1.4' }" @click="setZoom('1.4')">Очень крупный</button>
+    </div>
 
     <div class="section-title">Оформление</div>
     <div class="seg">

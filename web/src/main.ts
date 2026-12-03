@@ -8,6 +8,12 @@ import "./assets/theme.css";
 listenForInstall();
 
 try {
+  const z = localStorage.getItem("rodoslovnaya.zoom");
+  if (z) document.documentElement.style.setProperty("--ui-zoom", z);
+} catch {
+  /* storage blocked: normal size */
+}
+try {
   const t = localStorage.getItem("rodoslovnaya.theme");
   if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
 } catch {

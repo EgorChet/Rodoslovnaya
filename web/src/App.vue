@@ -43,7 +43,7 @@ watch(
     <p class="sub" style="margin-bottom: 16px">Скорее всего, на телефоне осталась старая версия. Обновите её.</p>
     <button class="btn block" @click="hardReload">Обновить</button>
   </main>
-  <RouterView v-else />
+  <div v-else :class="{ 'with-side': showTabs }"><RouterView /></div>
   <div v-if="showTabs" class="tabbar">
     <nav aria-label="Разделы">
       <RouterLink to="/"><Icon name="home" /><span>Главная</span></RouterLink>

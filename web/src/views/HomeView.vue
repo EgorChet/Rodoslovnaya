@@ -12,6 +12,23 @@ import { useTree } from "@/stores/tree";
 const tree = useTree();
 const auth = useAuth();
 const query = ref("");
+const HINT_KEY = "rodoslovnaya.hint.seen";
+const hintSeen = ref(readHint());
+function readHint(): boolean {
+  try {
+    return localStorage.getItem(HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function closeHint() {
+  hintSeen.value = true;
+  try {
+    localStorage.setItem(HINT_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
 
 const results = computed(() => tree.search(query.value));
 const upcoming = computed(() => (tree.tree ? upcomingDates(tree.tree, new Date(), 45).slice(0, 8) : []));
@@ -29,6 +46,15 @@ function label(u: (typeof upcoming.value)[number]): string {
   <main class="page">
     <h1 class="page-title">Родословная</h1>
     <p v-if="auth.demo" class="faint" style="margin: -8px 4px 12px">Демо: выдуманная семья. Войдите по паролю, чтобы увидеть настоящее древо.</p>
+
+    <div v-if="!hintSeen && !auth.demo" class="card" style="margin-bottom: 12px">
+      <div style="font-weight: 600">Добро пожаловать!</div>
+      <p style="margin: 6px 0 10px; line-height: 1.5">Здесь семейное древо. Найдите человека, откройте его страницу и добавьте то, что знаете: даты, места, рассказы.</p>
+      <div style="display: flex; gap: 8px">
+        <RouterLink to="/help" class="btn" style="flex: 1" @click="closeHint">Как пользоваться</RouterLink>
+        <button class="btn ghost" @click="closeHint">Понятно</button>
+      </div>
+    </div>
 
     <label class="search">
       <Icon name="search" :size="20" />

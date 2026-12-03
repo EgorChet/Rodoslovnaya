@@ -258,3 +258,39 @@ input, textarea { caret-color: var(--accent); }
 @media (min-width: 1024px) {
   .page { max-width: 720px; }
 }
+
+/* ---------- text size (set in "Ещё"): helps grandparents; zoom keeps every size in proportion ---------- */
+.page, .sheet { zoom: var(--ui-zoom, 1); }
+
+/* ---------- person page: one column on a phone, two on a big screen ---------- */
+.pv-grid { display: block; }
+
+/* ---------- desktop: side menu and wider pages (the phone layout stays the main one) ---------- */
+@media (min-width: 960px) {
+  .with-side { padding-left: 232px; }
+  .tabbar {
+    top: 0; right: auto; bottom: 0; width: 232px; flex-direction: column; justify-content: flex-start;
+    padding: 20px 12px; border-top: 0; border-right: 1px solid var(--border);
+  }
+  .tabbar nav { flex-direction: column; gap: 4px; max-width: none; }
+  .tabbar a { flex: none; height: 52px; grid-auto-flow: column; justify-content: start; align-content: center; gap: 14px; padding: 0 16px; border-radius: 14px; font-size: 16px; }
+  .tabbar a.router-link-active, .tabbar a.on { background: var(--accent-soft); }
+  .page { max-width: 1080px; padding: 32px 40px 48px; }
+  .page-title { font-size: 34px; }
+  .toast { bottom: 24px; }
+  .pv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "a b" "c b"; grid-template-rows: auto 1fr; gap: 0 36px; align-items: start; }
+  .pv-1 { grid-area: a; } .pv-2 { grid-area: b; } .pv-3 { grid-area: c; }
+  .ped-card .n { font-size: 14px; }
+  .ped-card .y { font-size: 12px; }
+  .sheet { max-width: 640px; border-radius: 24px; margin-bottom: 4vh; }
+  .sheet-back { align-items: center; }
+}
+
+/* ---------- clear "change / add" buttons next to what they change ---------- */
+.sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sec-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.mini-btn {
+  min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent);
+  font-weight: 600; font-size: 14px; white-space: nowrap; transition: transform 160ms var(--ease-out);
+}
+.mini-btn:active { transform: scale(0.96); }
