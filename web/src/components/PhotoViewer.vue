@@ -50,17 +50,86 @@ function key(e: KeyboardEvent) {
 onMounted(() => window.addEventListener("keydown", key));
 onBeforeUnmount(() => window.removeEventListener("keydown", key));
 
-// swipe
-let x0 = 0;
-let y0 = 0;
+// --- zoom and gestures: pinch / wheel / double tap / buttons to zoom, drag to move when zoomed, swipe to change photo ---
+const stage = ref<HTMLElement | null>(null);
+const zoom = ref(1);
+const tx = ref(0);
+const ty = ref(0);
+const MAX = 5;
+const pointers = new Map<number, { x: number; y: number }>();
+let pinchDist = 0;
+let start = { x: 0, y: 0, t: 0 };
+let moved = 0;
+let lastTap = 0;
+
+function clamp() {
+  const w = stage.value?.clientWidth ?? 0;
+  const h = stage.value?.clientHeight ?? 0;
+  const mx = (w * (zoom.value - 1)) / 2;
+  const my = (h * (zoom.value - 1)) / 2;
+  tx.value = Math.min(mx, Math.max(-mx, tx.value));
+  ty.value = Math.min(my, Math.max(-my, ty.value));
+}
+function setZoom(z: number) {
+  zoom.value = Math.min(MAX, Math.max(1, z));
+  if (zoom.value === 1) {
+    tx.value = 0;
+    ty.value = 0;
+  }
+  clamp();
+}
+function dist() {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
 function down(e: PointerEvent) {
-  x0 = e.clientX;
-  y0 = e.clientY;
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    start = { x: e.clientX, y: e.clientY, t: Date.now() };
+    moved = 0;
+  }
+  pinchDist = pointers.size === 2 ? dist() : 0;
+}
+function move(e: PointerEvent) {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  if (pointers.size === 1 && zoom.value > 1) {
+    tx.value += e.clientX - prev.x;
+    ty.value += e.clientY - prev.y;
+    clamp();
+  }
+  moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2 && pinchDist) {
+    const d = dist();
+    setZoom(zoom.value * (d / pinchDist));
+    pinchDist = d;
+  }
 }
 function up(e: PointerEvent) {
-  const dx = e.clientX - x0;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - y0) * 1.5) go(dx < 0 ? 1 : -1);
+  const wasSingle = pointers.size === 1;
+  pointers.delete(e.pointerId);
+  pinchDist = 0;
+  if (!wasSingle) return;
+  const dx = e.clientX - start.x;
+  if (zoom.value === 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - start.y) * 1.5) {
+    go(dx < 0 ? 1 : -1);
+    return;
+  }
+  if (moved < 10 && Date.now() - start.t < 300) {
+    // a tap; two quick taps zoom in or back out
+    if (Date.now() - lastTap < 320) {
+      setZoom(zoom.value > 1 ? 1 : 2.5);
+      lastTap = 0;
+    } else lastTap = Date.now();
+  }
 }
+function wheel(e: WheelEvent) {
+  e.preventDefault();
+  setZoom(zoom.value * (e.deltaY < 0 ? 1.15 : 0.87));
+}
+watch(index, () => setZoom(1));
 
 const canDelete = computed(() => !!cur.value && (auth.isAdmin || cur.value.author === auth.actorName));
 async function remove() {
@@ -98,11 +167,15 @@ watch(
         <button class="viewer-x" aria-label="Закрыть" @click="emit('close')"><span aria-hidden="true">✕</span><span>Закрыть</span></button>
       </div>
 
-      <div class="viewer-stage" @pointerdown="down" @pointerup="up">
-        <img v-if="src" :src="src" :alt="cur.caption" draggable="false" />
+      <div ref="stage" class="viewer-stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel" @dblclick.prevent>
+        <img v-if="src" :src="src" :alt="cur.caption" draggable="false" :style="{ transform: `translate(${tx}px, ${ty}px) scale(${zoom})` }" />
         <span v-else class="photo-wait" style="width: 100%; height: 100%"></span>
-        <button v-if="index > 0" class="viewer-arrow left" aria-label="Предыдущее фото" @click.stop="go(-1)"><Icon name="back" :size="26" /></button>
-        <button v-if="index < photos.length - 1" class="viewer-arrow right" aria-label="Следующее фото" @click.stop="go(1)"><Icon name="chevron" :size="26" /></button>
+        <div class="viewer-zoom" @pointerdown.stop @pointerup.stop>
+          <button aria-label="Приблизить" :disabled="zoom >= MAX" @click.stop="setZoom(zoom * 1.6)">＋</button>
+          <button aria-label="Отдалить" :disabled="zoom <= 1" @click.stop="setZoom(zoom / 1.6)">－</button>
+        </div>
+        <button v-if="index > 0 && zoom === 1" class="viewer-arrow left" aria-label="Предыдущее фото" @pointerdown.stop @pointerup.stop @click.stop="go(-1)"><Icon name="back" :size="26" /></button>
+        <button v-if="index < photos.length - 1 && zoom === 1" class="viewer-arrow right" aria-label="Следующее фото" @pointerdown.stop @pointerup.stop @click.stop="go(1)"><Icon name="chevron" :size="26" /></button>
       </div>
 
       <div class="viewer-info">
@@ -123,8 +196,11 @@ watch(
 .viewer-top { display: flex; align-items: center; justify-content: space-between; color: #fff; min-height: 48px; flex: none; }
 .viewer-count { font-weight: 600; }
 .viewer-x { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
-.viewer-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; display: grid; place-items: center; touch-action: pan-y; user-select: none; }
-.viewer-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.viewer-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; display: grid; place-items: center; touch-action: none; user-select: none; }
+.viewer-stage img { transform-origin: center; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.viewer-zoom { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.viewer-zoom button { width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 22px; border: 1px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; }
+.viewer-zoom button:disabled { opacity: 0.35; }
 .viewer-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
 .viewer-arrow.left { left: 4px; }
 .viewer-arrow.right { right: 4px; }
