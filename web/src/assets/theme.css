@@ -370,3 +370,5 @@ input, textarea { caret-color: var(--accent); }
 @keyframes loginIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .desc { margin-top: 8px; }
 .desc.nest { border-left: 2px solid var(--border); padding-left: 10px; }
+.rel-result { margin-top: 16px; text-align: center; padding: 22px 16px; border-color: var(--accent); }
+.rel-big { font-family: var(--font-name); font-size: 28px; line-height: 1.2; }

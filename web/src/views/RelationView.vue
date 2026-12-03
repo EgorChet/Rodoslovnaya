@@ -11,12 +11,13 @@ const router = useRouter();
 const a = ref<string | null>(tree.rootId ?? null);
 const b = ref<string | null>(null);
 
-const result = computed(() => {
-  if (!tree.tree || !a.value || !b.value) return "";
-  if (a.value === b.value) return "Это один и тот же человек.";
+const result = computed<{ big: string; small: string } | null>(() => {
+  if (!tree.tree || !a.value || !b.value) return null;
+  if (a.value === b.value) return { big: "Это один и тот же человек", small: "" };
   const k = kinship(tree.tree, a.value, b.value);
-  if (!k.label) return "Родство в древе не найдено.";
-  return `${tree.name(b.value)}: ${k.label}.\nОтносительно человека «${tree.name(a.value)}».`;
+  if (!k.label) return { big: "Родство в древе не найдено", small: "Возможно, нужно добавить недостающих родных." };
+  const label = k.label.charAt(0).toUpperCase() + k.label.slice(1);
+  return { big: label, small: `${tree.name(b.value)} для человека «${tree.name(a.value)}»` };
 });
 function swap() {
   [a.value, b.value] = [b.value, a.value];
@@ -32,6 +33,9 @@ function swap() {
     <button v-if="a && b" class="btn ghost block" style="margin: 10px 0" @click="swap">Поменять местами</button>
     <div style="height: 10px"></div>
     <PersonPicker v-model="b" label="Второй человек" />
-    <div v-if="result" class="card" style="margin-top: 16px; font-size: 18px; line-height: 1.5; white-space: pre-line">{{ result }}</div>
+    <div v-if="result" class="card rel-result">
+      <div class="rel-big">{{ result.big }}</div>
+      <div v-if="result.small" class="faint" style="margin-top: 6px">{{ result.small }}</div>
+    </div>
   </main>
 </template>
