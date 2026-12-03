@@ -98,7 +98,11 @@ function dist() {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 function down(e: PointerEvent) {
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  try {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  } catch {
+    /* no live pointer: keep going */
+  }
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
     start = { x: e.clientX, y: e.clientY, t: Date.now() };
