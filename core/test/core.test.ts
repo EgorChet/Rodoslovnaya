@@ -195,3 +195,19 @@ test("marriage date can be given when adding a spouse and changed later", async 
   assert.equal(Object.values(t3.families)[0].marriage?.date?.qualifier, "about");
   assert.throws(() => setMarriage(t3, a, a, {}));
 });
+
+test("diffTrees records only what changed and applyBefore undoes it", async () => {
+  const { diffTrees, applyBefore } = await import("../history.js");
+  const { addRelative, patchPerson } = await import("../edit.js");
+  const t = parseGedcom("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /B/\n1 SEX M\n0 TRLR\n");
+  assert.equal(diffTrees(t, t), null);
+  const t2 = patchPerson(t, "@I1@", { given: "Aa" });
+  const c1 = diffTrees(t, t2)!;
+  assert.deepEqual(Object.keys(c1.before), ["p:@I1@"]);
+  assert.equal(applyBefore(t2, c1).persons["@I1@"].given, "A");
+  const t3 = addRelative(t2, "@I1@", "child", { given: "Kid", surname: "B" });
+  const c2 = diffTrees(t2, t3)!;
+  const back = applyBefore(t3, c2);
+  assert.equal(Object.keys(back.persons).length, 1);
+  assert.equal(Object.keys(back.families).length, 0);
+});

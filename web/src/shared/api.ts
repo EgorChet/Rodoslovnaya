@@ -47,9 +47,20 @@ export const signIn = (email: string, password: string) =>
 export const refreshSession = (refreshToken: string) =>
   call<AuthResult>("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) });
 
-export async function readTree<T>(token: string): Promise<T | null> {
-  const rows = await call<{ value: T }[]>("/rest/v1/rodoslovnaya_state?key=eq.tree&select=value", { method: "GET" }, token);
-  return rows[0]?.value ?? null;
+export async function readTree<T>(token: string): Promise<{ value: T; updatedAt: string } | null> {
+  const rows = await call<{ value: T; updated_at: string }[]>("/rest/v1/rodoslovnaya_state?key=eq.tree&select=value,updated_at", { method: "GET" }, token);
+  return rows[0] ? { value: rows[0].value, updatedAt: rows[0].updated_at } : null;
+}
+
+/** Save the tree only if nobody saved since we read it (`prev` = the updated_at we read). Throws 409 on a clash. */
+export async function writeTreeIf(token: string, tree: unknown, prev: string): Promise<string> {
+  const rows = await call<{ updated_at: string }[]>(
+    `/rest/v1/rodoslovnaya_state?key=eq.tree&updated_at=eq.${encodeURIComponent(prev)}&select=updated_at`,
+    { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ value: tree, updated_at: new Date().toISOString() }) },
+    token,
+  );
+  if (!rows?.length) throw new ApiError(409, "conflict");
+  return rows[0].updated_at;
 }
 
 export async function writeTree(token: string, tree: unknown): Promise<void> {
@@ -76,33 +87,33 @@ export function saveTextFile(filename: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-// ---------- suggestions (family proposes, admin decides) ----------
-export type SuggestionRow = {
-  id: string;
-  person_id: string;
-  kind: "edit" | "add" | "marriage";
-  relation?: string | null;
-  payload: Record<string, unknown>;
-  author: string;
-  status: "new" | "accepted" | "rejected";
+// ---------- change history and family notes ----------
+export type HistoryRow = {
+  id: number;
+  actor: string;
+  summary: string;
+  person_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
   created_at: string;
+  reverted: boolean;
 };
 
-export async function addSuggestion(token: string, row: Pick<SuggestionRow, "person_id" | "kind" | "relation" | "payload" | "author">): Promise<void> {
-  await call<void>(
-    "/rest/v1/rodoslovnaya_suggestions",
-    { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) },
-    token,
-  );
+export async function addHistory(token: string, row: { actor: string; summary: string; person_id: string | null; before: unknown; after: unknown }): Promise<void> {
+  await call<void>("/rest/v1/rodoslovnaya_history", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }, token);
+}
+export const listHistory = (token: string, limit = 150) =>
+  call<HistoryRow[]>(`/rest/v1/rodoslovnaya_history?order=created_at.desc&limit=${limit}&select=*`, { method: "GET" }, token);
+export async function markReverted(token: string, id: number): Promise<void> {
+  await call<void>(`/rest/v1/rodoslovnaya_history?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ reverted: true }) }, token);
 }
 
-export const listSuggestions = (token: string) =>
-  call<SuggestionRow[]>("/rest/v1/rodoslovnaya_suggestions?status=eq.new&order=created_at.asc&select=*", { method: "GET" }, token);
-
-export async function decideSuggestion(token: string, id: string, status: "accepted" | "rejected"): Promise<void> {
-  await call<void>(
-    `/rest/v1/rodoslovnaya_suggestions?id=eq.${encodeURIComponent(id)}`,
-    { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status, decided_at: new Date().toISOString() }) },
-    token,
-  );
+export type NoteRow = { id: string; person_id: string; author: string; body: string; created_at: string; hidden: boolean };
+export async function addNote(token: string, row: { person_id: string; author: string; body: string }): Promise<void> {
+  await call<void>("/rest/v1/rodoslovnaya_notes", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }, token);
+}
+export const listNotes = (token: string, personId: string) =>
+  call<NoteRow[]>(`/rest/v1/rodoslovnaya_notes?person_id=eq.${encodeURIComponent(personId)}&hidden=eq.false&order=created_at.asc&select=*`, { method: "GET" }, token);
+export async function hideNote(token: string, id: string): Promise<void> {
+  await call<void>(`/rest/v1/rodoslovnaya_notes?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hidden: true }) }, token);
 }

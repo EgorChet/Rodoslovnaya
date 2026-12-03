@@ -6,7 +6,8 @@ import { kinship } from "@core/kinship";
 import type { Person, Tree } from "@core/types";
 import { demoTree } from "@core/demoTree";
 import { addRelative as addRelativeTo, deletePerson, mergePersons, patchPerson, setMarriage } from "@core/edit";
-import { readTree, writeTree } from "@/shared/api";
+import { diffTrees, applyBefore } from "@core/history";
+import { addHistory, ApiError, markReverted, readTree, writeTreeIf, type HistoryRow } from "@/shared/api";
 import { useAuth } from "./auth";
 
 /** Lowercase and fold ё to е so "Алёшин" is found by "алешин". */
@@ -16,6 +17,7 @@ function fold(s: string): string {
 
 export const useTree = defineStore("tree", () => {
   const tree = ref<Tree | null>(null);
+  const stamp = ref<string | null>(null);
   const loading = ref(false);
   const error = ref("");
 
@@ -49,9 +51,10 @@ export const useTree = defineStore("tree", () => {
     try {
       if (auth.demo) tree.value = demoTree();
       else {
-        const t = await readTree<Tree>(await auth.accessToken());
-        if (!t) throw new Error("Дерево ещё не загружено в базу.");
-        tree.value = t;
+        const row = await readTree<Tree>(await auth.accessToken());
+        if (!row) throw new Error("Дерево ещё не загружено в базу.");
+        tree.value = row.value;
+        stamp.value = row.updatedAt;
       }
     } catch (e) {
       error.value = e instanceof Error ? e.message : "Не удалось загрузить дерево";
@@ -113,31 +116,45 @@ export const useTree = defineStore("tree", () => {
     return hits.slice(0, limit).map((h) => h.p);
   }
 
-  // --- admin edits: change a copy, save it, and only then show it (RLS in Supabase enforces "admin only") ---
-  async function commit(next: Tree) {
+  // --- edits: every change is saved only if nobody saved in between, then logged in the history ---
+  const REL_RU: Record<string, string> = { father: "отец", mother: "мать", child: "ребёнок", spouse: "супруг(а)" };
+
+  async function mutate(summary: string, personId: string | null, op: (t: Tree) => Tree, opts: { logSnapshots?: boolean } = {}): Promise<Tree> {
     const auth = useAuth();
     if (auth.demo) throw new Error("В демо правки не сохраняются.");
-    await writeTree(await auth.accessToken(), next);
-    tree.value = next;
-  }
-  async function patch(id: string, data: PersonPatch) {
-    if (!tree.value) throw new Error("Дерево не загружено");
-    await commit(patchPerson(tree.value, id, data));
-  }
-  async function addRelative(anchorId: string, rel: Relation, data: PersonPatch) {
-    if (!tree.value) throw new Error("Дерево не загружено");
-    const before = new Set(Object.keys(tree.value.persons));
-    const next = addRelativeTo(tree.value, anchorId, rel, data);
-    await commit(next);
-    return Object.keys(next.persons).find((id) => !before.has(id));
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!tree.value || !stamp.value) throw new Error("Дерево не загружено");
+      const base = tree.value;
+      const next = op(base);
+      try {
+        const token = await auth.accessToken();
+        stamp.value = await writeTreeIf(token, next, stamp.value);
+        tree.value = next;
+        const change = opts.logSnapshots === false ? null : diffTrees(base, next);
+        void addHistory(token, { actor: auth.actorName, summary, person_id: personId, before: change?.before ?? null, after: change?.after ?? null }).catch(() => undefined);
+        return next;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409) {
+          await load(); // someone else saved first: take their version and apply this change again
+          continue;
+        }
+        throw e;
+      }
+    }
+    throw new Error("Кто-то правит одновременно. Попробуйте ещё раз.");
   }
 
-  async function commitTree(next: Tree) {
-    await commit(next);
+  async function patch(id: string, data: PersonPatch) {
+    await mutate(`Правка: ${name(id)}`, id, (t) => patchPerson(t, id, data));
+  }
+  async function addRelative(anchorId: string, rel: Relation, data: PersonPatch) {
+    const before = new Set(Object.keys(tree.value?.persons ?? {}));
+    const who = `${data.given ?? ""} ${data.surname ?? ""}`.trim() || "без имени";
+    const next = await mutate(`Добавлен(а) ${who} (${REL_RU[rel]} для ${name(anchorId)})`, anchorId, (t) => addRelativeTo(t, anchorId, rel, data));
+    return Object.keys(next.persons).find((pid) => !before.has(pid));
   }
   async function marriage(aId: string, bId: string, data: { date?: string; place?: string }) {
-    if (!tree.value) throw new Error("Дерево не загружено");
-    await commit(setMarriage(tree.value, aId, bId, data));
+    await mutate(`Свадьба: ${name(aId)} и ${name(bId)}`, aId, (t) => setMarriage(t, aId, bId, data));
   }
   /** The marriage event between two people, if one is recorded. */
   function marriageOf(aId: string, bId: string) {
@@ -145,20 +162,22 @@ export const useTree = defineStore("tree", () => {
     const f = Object.values(tree.value.families).find((x) => (x.husbandId === aId && x.wifeId === bId) || (x.husbandId === bId && x.wifeId === aId));
     return f?.marriage;
   }
-
   async function remove(id: string) {
-    if (!tree.value) throw new Error("Дерево не загружено");
-    await commit(deletePerson(tree.value, id));
+    await mutate(`Удалён(а): ${name(id)}`, null, (t) => deletePerson(t, id));
   }
   async function merge(keepId: string, dropId: string) {
-    if (!tree.value) throw new Error("Дерево не загружено");
-    await commit(mergePersons(tree.value, keepId, dropId));
+    await mutate(`Объединение: ${name(dropId)} вошёл(ла) в ${name(keepId)}`, keepId, (t) => mergePersons(t, keepId, dropId));
   }
-
-  /** Replace the whole tree (admin: loading a fresh GEDCOM export). */
+  /** Replace the whole tree (admin: a fresh GEDCOM). The history keeps only the note, not a snapshot. */
   async function replaceAll(next: Tree) {
-    await commit(next);
+    await mutate("Загружен новый файл GEDCOM", null, () => next, { logSnapshots: false });
+  }
+  /** Admin: undo one history entry by putting the old records back. */
+  async function revert(row: HistoryRow) {
+    if (!row.before) throw new Error("У этой записи нет данных для отката");
+    await mutate(`Откат: ${row.summary}`, row.person_id, (t) => applyBefore(t, { before: row.before!, after: row.after ?? {} }));
+    await markReverted(await useAuth().accessToken(), row.id);
   }
 
-  return { commitTree, marriage, marriageOf, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  return { revert, marriage, marriageOf, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
 });

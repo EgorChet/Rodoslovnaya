@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { ADMIN_EMAIL, ApiError, FAMILY_EMAIL, refreshSession, signIn, type AuthResult } from "@/shared/api";
 
 const KEY = "rodoslovnaya.auth";
+const ACTOR_KEY = "rodoslovnaya.author";
 
 type Session = { access: string; refresh: string; expiresAt: number; role: "admin" | "viewer" };
 type Saved = Session | { demo: true };
@@ -73,6 +74,25 @@ export const useAuth = defineStore("auth", () => {
     return session.value!.access;
   }
 
+  /** The name shown in the history and on notes. The family shares one password, so people type their own name once. */
+  const actor = ref(readActor());
+  function readActor(): string {
+    try {
+      return localStorage.getItem(ACTOR_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  }
+  function setActor(name: string) {
+    actor.value = name.trim();
+    try {
+      localStorage.setItem(ACTOR_KEY, actor.value);
+    } catch {
+      /* ignore */
+    }
+  }
+  const actorName = computed(() => actor.value || (isAdmin.value ? "Егор (админ)" : "Семья"));
+
   function startDemo() {
     session.value = null;
     demo.value = true;
@@ -85,5 +105,5 @@ export const useAuth = defineStore("auth", () => {
     persist();
   }
 
-  return { session, demo, signedIn, role, isAdmin, login, accessToken, startDemo, logout };
+  return { actor, actorName, setActor, session, demo, signedIn, role, isAdmin, login, accessToken, startDemo, logout };
 });

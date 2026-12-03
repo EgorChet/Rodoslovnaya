@@ -3,12 +3,10 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import { useAuth } from "@/stores/auth";
-import { useSuggestions } from "@/stores/suggestions";
 import { useTree } from "@/stores/tree";
 
 const auth = useAuth();
 const tree = useTree();
-const suggestions = useSuggestions();
 const route = useRoute();
 const router = useRouter();
 
@@ -29,18 +27,12 @@ async function hardReload() {
 const showTabs = computed(() => auth.signedIn && route.name !== "login" && route.name !== "who");
 
 onMounted(() => {
-  if (auth.signedIn) {
-    void tree.load();
-    void suggestions.load();
-  }
+  if (auth.signedIn) void tree.load();
 });
 watch(
   () => auth.signedIn,
   (ok) => {
-    if (ok) {
-      void tree.load();
-      void suggestions.load();
-    }
+    if (ok) void tree.load();
   },
 );
 </script>

@@ -6,6 +6,7 @@ import Icon from "@/components/Icon.vue";
 import EditSheet from "@/components/EditSheet.vue";
 import MarriageSheet from "@/components/MarriageSheet.vue";
 import MergeSheet from "@/components/MergeSheet.vue";
+import PersonNotes from "@/components/PersonNotes.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { dateRu, eventRu, initials } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
@@ -27,10 +28,6 @@ const siblings = computed(() => tree.siblings(id.value));
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
 const marrying = ref<string | null>(null);
-function sent() {
-  toast.value = "Отправлено: я проверю и добавлю в дерево";
-  setTimeout(() => (toast.value = ""), 3500);
-}
 function marriageText(sp: string): string {
   const m = tree.marriageOf(id.value, sp);
   return m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
@@ -103,42 +100,34 @@ function saved(newId?: string) {
 
       <RouterLink :to="`/tree/${encodeURIComponent(id)}`" class="btn ghost block" style="margin-top: 24px"><Icon name="tree" :size="20" />Показать в древе</RouterLink>
 
-      <div v-if="auth.isAdmin" class="section">
-        <div class="section-title">Правки</div>
-        <button class="btn block" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить</button>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px">
-          <button v-if="!fatherId" class="btn ghost" @click="sheet = 'father'">+ Отец</button>
-          <button v-if="!motherId" class="btn ghost" @click="sheet = 'mother'">+ Мать</button>
-          <button class="btn ghost" @click="sheet = 'spouse'">+ Супруг(а)</button>
-          <button class="btn ghost" @click="sheet = 'child'">+ Ребёнок</button>
-        </div>
-        <button class="btn ghost block" style="margin-top: 8px" @click="merging = true">Объединить с дублем</button>
-        <button v-if="!confirmDelete" class="btn danger block" style="margin-top: 8px" @click="confirmDelete = true">Удалить человека</button>
-        <div v-else class="card" style="margin-top: 8px">
-          <p style="margin: 0 0 10px">Удалить {{ tree.name(id) }}? Связи с родными тоже исчезнут. Это нельзя отменить.</p>
-          <div style="display: flex; gap: 8px">
-            <button class="btn danger" style="flex: 1" @click="removePerson">Да, удалить</button>
-            <button class="btn ghost" style="flex: 1" @click="confirmDelete = false">Отмена</button>
-          </div>
-        </div>
-      </div>
+      <PersonNotes :person-id="id" />
 
-      <div v-else-if="!auth.demo" class="section">
-        <div class="section-title">Знаете больше?</div>
-        <p class="faint" style="margin: 0 4px 10px">Дополните информацию: я проверю и добавлю в дерево.</p>
-        <button class="btn block" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Предложить правку</button>
+      <div v-if="!auth.demo" class="section">
+        <div class="section-title">Дополнить информацию</div>
+        <button class="btn block" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить данные</button>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px">
           <button v-if="!fatherId" class="btn ghost" @click="sheet = 'father'">+ Отец</button>
           <button v-if="!motherId" class="btn ghost" @click="sheet = 'mother'">+ Мать</button>
           <button class="btn ghost" @click="sheet = 'spouse'">+ Супруг(а)</button>
           <button class="btn ghost" @click="sheet = 'child'">+ Ребёнок</button>
         </div>
+        <template v-if="auth.isAdmin">
+          <button class="btn ghost block" style="margin-top: 8px" @click="merging = true">Объединить с дублем</button>
+          <button v-if="!confirmDelete" class="btn danger block" style="margin-top: 8px" @click="confirmDelete = true">Удалить человека</button>
+          <div v-else class="card" style="margin-top: 8px">
+            <p style="margin: 0 0 10px">Удалить {{ tree.name(id) }}? Связи с родными тоже исчезнут (откатить можно в истории).</p>
+            <div style="display: flex; gap: 8px">
+              <button class="btn danger" style="flex: 1" @click="removePerson">Да, удалить</button>
+              <button class="btn ghost" style="flex: 1" @click="confirmDelete = false">Отмена</button>
+            </div>
+          </div>
+        </template>
       </div>
     </template>
     <p v-else class="sub" style="margin: 20px 4px">{{ tree.loading ? "Загружаем…" : "Человек не найден." }}</p>
 
-    <EditSheet v-if="sheet && p" :person="p" :mode="sheet" :suggest="!auth.isAdmin" @close="sheet = null" @saved="saved" @sent="sent" />
-    <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="(s) => (s ? sent() : saved())" />
+    <EditSheet v-if="sheet && p" :person="p" :mode="sheet"  @close="sheet = null" @saved="saved" />
+    <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="saved()" />
     <MergeSheet v-if="merging && p" :person="p" @close="merging = false" @done="saved()" />
     <div v-if="toast" class="toast">{{ toast }}</div>
   </main>

@@ -7,12 +7,10 @@ import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { daysText, plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
-import { useSuggestions } from "@/stores/suggestions";
 import { useTree } from "@/stores/tree";
 
 const tree = useTree();
 const auth = useAuth();
-const suggestions = useSuggestions();
 const query = ref("");
 
 const results = computed(() => tree.search(query.value));
@@ -51,10 +49,6 @@ function label(u: (typeof upcoming.value)[number]): string {
       </div>
 
       <template v-else-if="tree.tree">
-        <RouterLink v-if="auth.isAdmin && suggestions.count" to="/suggestions" class="row" style="margin-bottom: 12px; background: var(--accent-soft)">
-          <div class="main"><div class="name">Предложений от семьи: {{ suggestions.count }}</div><div class="meta">Нажмите, чтобы посмотреть и принять</div></div>
-          <span class="chev"><Icon name="chevron" :size="18" /></span>
-        </RouterLink>
         <div class="section-title">Это вы</div>
         <PersonRow v-if="tree.rootId" :id="tree.rootId" />
         <p class="faint" style="margin: 10px 4px 0">В древе {{ tree.count }} {{ plural(tree.count, "человек", "человека", "человек") }}, {{ generations }} {{ plural(generations, "поколение", "поколения", "поколений") }} предков.</p>

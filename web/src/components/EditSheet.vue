@@ -2,15 +2,15 @@
 import { computed, reactive, ref } from "vue";
 import type { Relation } from "@core/edit";
 import type { Person } from "@core/types";
-import { dateRu } from "@/shared/format";
-import { useSuggestions } from "@/stores/suggestions";
+import DateField from "@/components/DateField.vue";
+import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
 /** Bottom sheet: edit a person, or add a relative of `person`. */
-const props = defineProps<{ person: Person; mode: "edit" | Relation; suggest?: boolean }>();
-const emit = defineEmits<{ close: []; saved: [id?: string]; sent: [] }>();
+const props = defineProps<{ person: Person; mode: "edit" | Relation }>();
+const emit = defineEmits<{ close: []; saved: [id?: string] }>();
 const tree = useTree();
-const suggestions = useSuggestions();
+const auth = useAuth();
 
 const isEdit = computed(() => props.mode === "edit");
 const title = computed(
@@ -32,7 +32,7 @@ const form = reactive({
   notes: isEdit.value ? p.notes.join("\n\n") : "",
   marriageDate: "",
   marriagePlace: "",
-  author: suggestions.savedAuthor(),
+  author: auth.actor,
 });
 
 function gedcomOf(x: Person): string {
@@ -81,22 +81,25 @@ function dragEnd(e: PointerEvent) {
 
 const busy = ref(false);
 const error = ref("");
-const hint = computed(() => (form.birthDate ? `Распознано: ${dateRu(parseHint(form.birthDate))}` : "Например: 12 FEB 1889, ABT 1869, 1906"));
-
-import { parseDate } from "@core/gedcom";
-function parseHint(s: string) {
-  return parseDate(s);
-}
+const dateErrors = reactive<Record<string, string>>({});
 
 async function save() {
   if (busy.value) return;
+  const badDate = Object.values(dateErrors).find(Boolean);
+  if (badDate) {
+    error.value = `Проверьте дату: ${badDate}`;
+    return;
+  }
   if (!form.given.trim() && !form.surname.trim()) {
     error.value = "Укажите хотя бы имя или фамилию";
     return;
   }
-  if (props.suggest && !form.author.trim()) {
-    error.value = "Напишите, как вас зовут, чтобы я знал, от кого правка";
-    return;
+  if (!auth.isAdmin) {
+    if (!form.author.trim()) {
+      error.value = "Напишите, как вас зовут: имя попадёт в историю изменений";
+      return;
+    }
+    auth.setActor(form.author);
   }
   busy.value = true;
   error.value = "";
@@ -115,23 +118,6 @@ async function save() {
     ...(props.mode === "spouse" ? { marriageDate: form.marriageDate, marriagePlace: form.marriagePlace } : {}),
   };
   try {
-    if (props.suggest) {
-      let payload: Record<string, unknown> = { ...data };
-      delete payload.hideDeath;
-      if (isEdit.value) {
-        const orig: Record<string, unknown> = {
-          given: p.given, surname: p.surname, marriedName: p.marriedName ?? "", sex: p.sex,
-          birthDate: gedcomOf(p), birthPlace: p.birth?.place ?? "", deceased: Boolean(p.death),
-          deathDate: p.death?.date?.text ?? "", deathPlace: p.death?.place ?? "", notes: p.notes,
-        };
-        payload = Object.fromEntries(Object.entries(payload).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(orig[k])));
-        if (!Object.keys(payload).length) throw new Error("Вы ничего не изменили");
-      }
-      await suggestions.submit({ person_id: p.id, kind: isEdit.value ? "edit" : "add", relation: isEdit.value ? undefined : (props.mode as Relation), payload, author: form.author.trim() });
-      emit("sent");
-      close();
-      return;
-    }
     if (isEdit.value) {
       await tree.patch(p.id, data);
       emit("saved");
@@ -154,8 +140,8 @@ async function save() {
     <form ref="sheetEl" class="sheet" @submit.prevent="save">
       <div class="sheet-grab" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
       <h2>{{ title }}</h2>
-      <template v-if="suggest">
-        <p class="sub" style="margin: 0 0 4px">Это предложение: я проверю и добавлю в дерево. Пишите то, что знаете, остальное оставьте пустым.</p>
+      <template v-if="!auth.isAdmin">
+        <p class="sub" style="margin: 0 0 4px">Изменения сохраняются сразу и записываются в историю с вашим именем.</p>
         <label class="label">Ваше имя</label>
         <input v-model="form.author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
       </template>
@@ -174,9 +160,7 @@ async function save() {
         <button type="button" :class="{ on: form.sex === 'F' }" @click="form.sex = 'F'">Женский</button>
       </div>
 
-      <label class="label">Дата рождения</label>
-      <input v-model="form.birthDate" class="input" autocomplete="off" autocapitalize="characters" placeholder="12 FEB 1889" />
-      <div class="faint" style="margin: 4px 2px">{{ hint }}</div>
+      <DateField v-model="form.birthDate" label="Дата рождения" @error="(m) => (dateErrors.birth = m)" />
       <label class="label">Место рождения</label>
       <input v-model="form.birthPlace" class="input" autocomplete="off" />
 
@@ -184,19 +168,17 @@ async function save() {
         <input v-model="form.deceased" type="checkbox" style="width: 22px; height: 22px" /> Умер(ла)
       </label>
       <template v-if="form.deceased">
-        <label class="label">Дата смерти</label>
-        <input v-model="form.deathDate" class="input" autocomplete="off" autocapitalize="characters" />
+        <DateField v-model="form.deathDate" label="Дата смерти" @error="(m) => (dateErrors.death = m)" />
         <label class="label">Место смерти</label>
         <input v-model="form.deathPlace" class="input" autocomplete="off" />
-        <label v-if="!suggest" class="label" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px">
+        <label v-if="auth.isAdmin" class="label" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px">
           <input v-model="form.hideDeath" type="checkbox" style="width: 22px; height: 22px; flex: none" />
           <span>Скрыть смерть в приложении: без даты, места и напоминаний. Данные остаются в базе.</span>
         </label>
       </template>
 
       <template v-if="mode === 'spouse'">
-        <label class="label">Дата свадьбы (необязательно)</label>
-        <input v-model="form.marriageDate" class="input" autocomplete="off" autocapitalize="characters" placeholder="7 MAY 1888" />
+        <DateField v-model="form.marriageDate" label="Дата свадьбы" @error="(m) => (dateErrors.marriage = m)" />
         <label class="label">Место свадьбы</label>
         <input v-model="form.marriagePlace" class="input" autocomplete="off" />
       </template>

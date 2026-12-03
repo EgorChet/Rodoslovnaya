@@ -9,12 +9,10 @@ import type { Tree } from "@core/types";
 import { saveTextFile } from "@/shared/api";
 import { plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
-import { useSuggestions } from "@/stores/suggestions";
 import { useTree } from "@/stores/tree";
 
 const auth = useAuth();
 const tree = useTree();
-const suggestions = useSuggestions();
 const router = useRouter();
 
 const THEME_KEY = "rodoslovnaya.theme";
@@ -102,6 +100,9 @@ function logout() {
     <PersonRow v-if="tree.rootId" :id="tree.rootId" />
     <button class="btn ghost block" style="margin-top: 8px" @click="changeMe"><Icon name="user" :size="20" />Выбрать другого человека</button>
 
+    <div class="section-title">Семья</div>
+    <button class="btn ghost block" @click="router.push('/history')">История изменений</button>
+
     <div class="section-title">Оформление</div>
     <div class="seg">
       <button :class="{ on: theme === 'auto' }" @click="setTheme('auto')">Как в системе</button>
@@ -110,8 +111,6 @@ function logout() {
     </div>
 
     <template v-if="auth.isAdmin">
-      <div class="section-title">Предложения от семьи</div>
-      <button class="btn block" @click="router.push('/suggestions')">Смотреть предложения{{ suggestions.count ? ` (${suggestions.count})` : "" }}</button>
       <div class="section-title">Данные</div>
       <button class="btn ghost block" @click="exportGedcom"><Icon name="download" :size="20" />Скачать GEDCOM</button>
       <p v-if="message" class="faint" style="margin: 8px 4px 0">{{ message }}</p>

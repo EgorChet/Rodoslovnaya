@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
-import { dateRu } from "@/shared/format";
-import { parseDate } from "@core/gedcom";
+import DateField from "@/components/DateField.vue";
 import { useAuth } from "@/stores/auth";
-import { useSuggestions } from "@/stores/suggestions";
 import { useTree } from "@/stores/tree";
 
 /** Date and place of a marriage. The admin saves it; a family member sends it as a suggestion. */
 const props = defineProps<{ personId: string; spouseId: string }>();
-const emit = defineEmits<{ close: []; done: [sent: boolean] }>();
+const emit = defineEmits<{ close: []; done: [] }>();
 const tree = useTree();
 const auth = useAuth();
-const suggestions = useSuggestions();
 
 const cur = tree.marriageOf(props.personId, props.spouseId);
-const form = reactive({ date: cur?.date?.text ?? "", place: cur?.place ?? "", author: suggestions.savedAuthor() });
+const form = reactive({ date: cur?.date?.text ?? "", place: cur?.place ?? "", author: auth.actor });
 const show = ref(true);
 const busy = ref(false);
 const error = ref("");
+const dateError = ref("");
 
 function close() {
   show.value = false;
@@ -29,15 +27,16 @@ async function save() {
     error.value = "Напишите, как вас зовут";
     return;
   }
+  if (dateError.value) {
+    error.value = `Проверьте дату: ${dateError.value}`;
+    return;
+  }
   busy.value = true;
   error.value = "";
   try {
-    if (auth.isAdmin) {
-      await tree.marriage(props.personId, props.spouseId, { date: form.date, place: form.place });
-    } else {
-      await suggestions.submit({ person_id: props.personId, kind: "marriage", payload: { spouseId: props.spouseId, marriageDate: form.date, marriagePlace: form.place }, author: form.author.trim() });
-    }
-    emit("done", !auth.isAdmin);
+    if (!auth.isAdmin) auth.setActor(form.author);
+    await tree.marriage(props.personId, props.spouseId, { date: form.date, place: form.place });
+    emit("done");
     close();
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить";
@@ -58,15 +57,13 @@ async function save() {
           <label class="label">Ваше имя</label>
           <input v-model="form.author" class="input" autocomplete="name" />
         </template>
-        <label class="label">Дата свадьбы</label>
-        <input v-model="form.date" class="input" autocomplete="off" autocapitalize="characters" placeholder="7 MAY 1888, ABT 1920, 1936" />
-        <div class="faint" style="margin: 4px 2px">{{ form.date ? `Распознано: ${dateRu(parseDate(form.date))}` : "День, месяц и год, или только год" }}</div>
+        <DateField v-model="form.date" label="Дата свадьбы" @error="(m) => (dateError = m)" />
         <label class="label">Место свадьбы</label>
         <input v-model="form.place" class="input" autocomplete="off" />
         <p v-if="error" class="err">{{ error }}</p>
         <div style="display: flex; gap: 10px; margin-top: 16px">
           <button type="button" class="btn ghost" style="flex: 1" @click="close">Отмена</button>
-          <button class="btn" style="flex: 2" :disabled="busy">{{ busy ? "Сохраняем…" : auth.isAdmin ? "Сохранить" : "Отправить" }}</button>
+          <button class="btn" style="flex: 2" :disabled="busy">{{ busy ? "Сохраняем…" : "Сохранить" }}</button>
         </div>
       </form>
     </div>
