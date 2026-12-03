@@ -209,3 +209,23 @@ export function mergePersons(tree: Tree, keepId: string, dropId: string): Tree {
   while (joinOnce());
   return t;
 }
+
+/** Remove a person. Families left without any parent, or with a single parent and no children, are removed too. */
+export function deletePerson(tree: Tree, id: string): Tree {
+  const t = clone(tree);
+  if (!t.persons[id]) throw new Error("person not found");
+  if (t.rootId === id) throw new Error("cannot delete the person the tree is centred on");
+  delete t.persons[id];
+  for (const f of Object.values(t.families)) {
+    if (f.husbandId === id) delete f.husbandId;
+    if (f.wifeId === id) delete f.wifeId;
+    f.childIds = f.childIds.filter((c) => c !== id);
+    const parents = [f.husbandId, f.wifeId].filter(Boolean).length;
+    if (parents === 0 || (parents === 1 && f.childIds.length === 0)) delete t.families[f.id];
+  }
+  for (const p of Object.values(t.persons)) {
+    p.parentFamilyIds = p.parentFamilyIds.filter((x) => t.families[x]);
+    p.spouseFamilyIds = p.spouseFamilyIds.filter((x) => t.families[x]);
+  }
+  return t;
+}

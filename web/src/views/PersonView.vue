@@ -25,6 +25,16 @@ const siblings = computed(() => tree.siblings(id.value));
 
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
+const confirmDelete = ref(false);
+async function removePerson() {
+  try {
+    await tree.remove(id.value);
+    void router.replace("/");
+  } catch (e) {
+    toast.value = e instanceof Error ? e.message : "Не удалось удалить";
+    setTimeout(() => (toast.value = ""), 3000);
+  }
+}
 const toast = ref("");
 function saved(newId?: string) {
   toast.value = "Сохранено";
@@ -88,6 +98,14 @@ function saved(newId?: string) {
           <button class="btn ghost" @click="sheet = 'child'">+ Ребёнок</button>
         </div>
         <button class="btn ghost block" style="margin-top: 8px" @click="merging = true">Объединить с дублем</button>
+        <button v-if="!confirmDelete" class="btn danger block" style="margin-top: 8px" @click="confirmDelete = true">Удалить человека</button>
+        <div v-else class="card" style="margin-top: 8px">
+          <p style="margin: 0 0 10px">Удалить {{ tree.name(id) }}? Связи с родными тоже исчезнут. Это нельзя отменить.</p>
+          <div style="display: flex; gap: 8px">
+            <button class="btn danger" style="flex: 1" @click="removePerson">Да, удалить</button>
+            <button class="btn ghost" style="flex: 1" @click="confirmDelete = false">Отмена</button>
+          </div>
+        </div>
       </div>
     </template>
     <p v-else class="sub" style="margin: 20px 4px">{{ tree.loading ? "Загружаем…" : "Человек не найден." }}</p>

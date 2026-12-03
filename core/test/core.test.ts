@@ -166,3 +166,19 @@ test("mergePersons joins a duplicated couple and keeps every child", async () =>
   assert.deepEqual(parentsOf(m, "@I5@").sort(), ["@I1@", "@I3@"]);
   assert.deepEqual(parentsOf(m, "@I1@"), ["@I6@"]);
 });
+
+test("deletePerson removes the person and cleans up empty families", async () => {
+  const { deletePerson } = await import("../edit.js");
+  const { childrenOf, parentsOf } = await import("../graph.js");
+  const t = parseGedcom(
+    ["0 HEAD", "1 CHAR UTF-8",
+     "0 @I1@ INDI", "1 NAME A /X/", "1 SEX M", "1 FAMS @F1@",
+     "0 @I2@ INDI", "1 NAME B /X/", "1 SEX M", "1 FAMC @F1@",
+     "0 @F1@ FAM", "1 HUSB @I1@", "1 CHIL @I2@", "0 TRLR", ""].join("\n"),
+  );
+  const d = deletePerson(t, "@I1@");
+  assert.equal(Object.keys(d.persons).length, 1);
+  assert.equal(Object.keys(d.families).length, 0);
+  assert.deepEqual(parentsOf(d, "@I2@"), []);
+  assert.deepEqual(childrenOf(d, "@I2@"), []);
+});
