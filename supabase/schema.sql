@@ -100,5 +100,8 @@ create policy "both add photos" on rodoslovnaya_photos for insert to authenticat
   with check ((auth.jwt() ->> 'email') in ('admin@rodoslovnaya.example', 'family@rodoslovnaya.example') and hidden = false);
 create policy "admin moderates photos" on rodoslovnaya_photos for update to authenticated
   using ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example') with check ((auth.jwt() ->> 'email') = 'admin@rodoslovnaya.example');
+-- Family members may delete (hide) photos too; the app offers this only for one'"'"'s own photos. The admin can undo it in the table.
+create policy "family hides photos" on rodoslovnaya_photos for update to authenticated
+  using ((auth.jwt() ->> 'email') = 'family@rodoslovnaya.example') with check ((auth.jwt() ->> 'email') = 'family@rodoslovnaya.example');
 grant select, insert, update on rodoslovnaya_photos to authenticated;
 revoke all on rodoslovnaya_photos from anon;

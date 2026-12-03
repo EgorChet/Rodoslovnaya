@@ -310,3 +310,6 @@ input, textarea { caret-color: var(--accent); }
 .chips-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 2px 2px; -webkit-overflow-scrolling: touch; }
 .chip-btn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; }
 .chip-btn.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+.avatar-badge { position: absolute; right: -2px; bottom: -2px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink); border: 2px solid var(--bg); }

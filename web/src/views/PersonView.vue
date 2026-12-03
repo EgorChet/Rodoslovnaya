@@ -10,6 +10,7 @@ import PersonNotes from "@/components/PersonNotes.vue";
 import PersonPhotos from "@/components/PersonPhotos.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import Avatar from "@/components/Avatar.vue";
+import AvatarEditor from "@/components/AvatarEditor.vue";
 import { dateRu, eventRu } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -29,6 +30,7 @@ const siblings = computed(() => tree.siblings(id.value));
 
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
+const avatarEdit = ref(false);
 const marrying = ref<string | null>(null);
 function marriageText(sp: string): string {
   const m = tree.marriageOf(id.value, sp);
@@ -58,6 +60,10 @@ async function removePerson() {
   }
 }
 const toast = ref("");
+function avatarDone(m: string) {
+  toast.value = m;
+  setTimeout(() => (toast.value = ""), 2500);
+}
 function saved(newId?: string) {
   toast.value = "Сохранено";
   setTimeout(() => (toast.value = ""), 2000);
@@ -71,11 +77,15 @@ function saved(newId?: string) {
 
     <template v-if="p">
       <div style="display: flex; align-items: center; gap: 14px; margin: 8px 0 12px">
-        <Avatar :person="p" big />
+        <div style="position: relative; flex: none">
+          <Avatar :person="p" big />
+          <button v-if="!auth.demo" class="avatar-badge" aria-label="Фото профиля" @click="avatarEdit = true"><Icon name="camera" :size="16" /></button>
+        </div>
         <div style="min-width: 0">
           <h1 class="page-title" style="margin: 0; font-size: 26px">{{ tree.name(id) }}</h1>
           <div class="sub" style="margin-top: 2px">{{ tree.years(id) }}</div>
           <span v-if="rel" class="chip" style="margin-top: 6px">{{ rel }}</span>
+          <div v-if="!auth.demo"><button class="link-back" style="min-height: 40px" @click="avatarEdit = true"><Icon name="camera" :size="18" />Фото профиля</button></div>
         </div>
       </div>
       <button class="btn block" style="margin-bottom: 16px" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить данные этого человека</button>
@@ -166,6 +176,7 @@ function saved(newId?: string) {
 
     <EditSheet v-if="sheet && p" :person="p" :mode="sheet" @close="sheet = null" @saved="saved" />
     <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="saved()" />
+    <AvatarEditor v-if="avatarEdit && p" :person-id="id" @close="avatarEdit = false" @done="avatarDone" />
     <MergeSheet v-if="merging && p" :person="p" @close="merging = false" @done="saved()" />
     <div v-if="toast" class="toast">{{ toast }}</div>
   </main>

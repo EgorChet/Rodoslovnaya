@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import AvatarEditor from "@/components/AvatarEditor.vue";
+import Icon from "@/components/Icon.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
 import { hidePhoto, listPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
@@ -9,17 +11,10 @@ import { useTree } from "@/stores/tree";
 const props = defineProps<{ personId: string }>();
 const auth = useAuth();
 const tree = useTree();
-const made = ref("");
-const isMain = (p: PhotoRow) => tree.person(props.personId)?.avatar === p.thumb_path;
-async function makeMain(p: PhotoRow) {
-  try {
-    const remove = isMain(p);
-    await tree.patch(props.personId, { avatar: remove ? "" : p.thumb_path });
-    made.value = remove ? "Главное фото убрано" : "Главное фото выбрано";
-    setTimeout(() => (made.value = ""), 2500);
-  } catch (e) {
-    made.value = e instanceof Error ? e.message : "Не удалось";
-  }
+const editing = ref<PhotoRow | null>(null);
+function asProfile(p: PhotoRow) {
+  open.value = null;
+  editing.value = p;
 }
 
 const photos = ref<PhotoRow[]>([]);
@@ -55,7 +50,9 @@ async function show(p: PhotoRow) {
     /* keep the small one */
   }
 }
+const canDelete = (p: PhotoRow) => auth.isAdmin || p.author === auth.actorName;
 async function hide(p: PhotoRow) {
+  if (!window.confirm("Удалить это фото?")) return;
   try {
     await hidePhoto(await auth.accessToken(), p.id);
     open.value = null;
@@ -87,15 +84,15 @@ async function hide(p: PhotoRow) {
           <div class="lightbox-cap">
             <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
             <div class="faint">{{ [open.year, open.author].filter(Boolean).join(" · ") }}</div>
-            <div v-if="made" style="margin-top: 6px; font-weight: 600">{{ made }}</div>
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>
-            <button class="btn" style="flex: 2" @click="makeMain(open)">{{ isMain(open) ? "Убрать главное фото" : "Сделать главным фото" }}</button>
-            <button v-if="auth.isAdmin" class="btn danger" style="flex: 1" @click="hide(open)">Скрыть</button>
-          </div>
+            <button class="btn" style="flex: 2" @click="asProfile(open)"><Icon name="camera" :size="18" />Сделать фото профиля</button>
+            </div>
+          <button v-if="canDelete(open)" class="btn danger block" style="margin-top: 8px" @click="hide(open)">Удалить фото</button>
         </div>
       </div>
     </Transition>
+    <AvatarEditor v-if="editing" :person-id="personId" :initial="editing" @close="editing = null" />
   </div>
 </template>
