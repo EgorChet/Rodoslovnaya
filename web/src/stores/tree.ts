@@ -116,7 +116,7 @@ export const useTree = defineStore("tree", () => {
     const words = q.split(/\s+/);
     const hits: { p: Person; score: number }[] = [];
     for (const p of Object.values(tree.value.persons)) {
-      const hay = fold(`${p.given} ${p.surname} ${p.marriedName ?? ""}`);
+      const hay = fold(`${p.given} ${p.surname} ${p.marriedName ?? ""} ${p.birth?.place ?? ""} ${p.birth?.date?.year ?? ""} ${p.death?.date?.year ?? ""}`);
       if (words.every((w) => hay.includes(w))) {
         hits.push({ p, score: hay.startsWith(words[0]) || hay.includes(` ${words[0]}`) ? 0 : 1 });
       }

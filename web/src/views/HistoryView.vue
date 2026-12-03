@@ -4,6 +4,7 @@ import { onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import { listHistory, type HistoryRow } from "@/shared/api";
+import { describeChange } from "@/shared/changes";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -54,6 +55,10 @@ const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric"
     <div v-for="r in rows" :key="r.id" class="card" style="margin-top: 8px">
       <div style="font-weight: 600" :style="{ textDecoration: r.reverted ? 'line-through' : 'none' }">{{ r.summary }}</div>
       <div class="faint">{{ r.actor }}, {{ when(r.created_at) }}<span v-if="r.reverted"> · откатено</span></div>
+      <div v-for="(c, i) in describeChange(r.before, r.after).slice(0, 4)" :key="i" class="chg">
+        <b v-if="describeChange(r.before, r.after).length > 1 || c.who !== 'Семья'">{{ c.who }}</b>
+        <div v-for="(l, k) in c.lines" :key="k">{{ l }}</div>
+      </div>
       <div style="display: flex; gap: 8px; margin-top: 8px">
         <RouterLink v-if="r.person_id && tree.person(r.person_id)" :to="`/person/${encodeURIComponent(r.person_id)}`" class="btn ghost" style="min-height: 40px">Открыть человека</RouterLink>
         <button v-if="auth.isAdmin && r.before && !r.reverted" class="btn danger" style="min-height: 40px" :disabled="busy === r.id" @click="revert(r)">Откатить</button>
