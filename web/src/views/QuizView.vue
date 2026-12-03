@@ -209,7 +209,7 @@ const QTEXT: Record<string, string> = {
 
           <!-- by question type -->
           <DateField v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" :key="fieldKey" v-model="date" label="Дата" @error="(m) => (dateError = m)" />
-          <p v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" class="faint" style="margin: 6px 0 0">Достаточно года. Если не уверены, выберите «примерно».</p>
+          <p v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" class="faint" style="margin: 2px 0 0">Не уверены в дате? Выберите «примерно».</p>
 
           <template v-if="q.type === 'place'">
             <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Город, село" />
