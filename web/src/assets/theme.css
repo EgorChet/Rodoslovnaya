@@ -330,3 +330,6 @@ input, textarea { caret-color: var(--accent); }
 .row.menu .meta { display: block; white-space: normal; }
 .row.menu .main { display: grid; gap: 2px; }
 .menu-ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-alt); color: var(--accent); }
+@media (min-width: 960px) {
+  .home-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
+}

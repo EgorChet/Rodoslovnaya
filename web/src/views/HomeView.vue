@@ -109,6 +109,8 @@ function label(u: (typeof upcoming.value)[number]): string {
       </div>
 
       <template v-else-if="tree.tree">
+        <div class="home-cols">
+        <div class="home-col">
         <div class="section-title">Это вы</div>
         <PersonRow v-if="tree.rootId" :id="tree.rootId" />
         <p class="faint" style="margin: 10px 4px 0">В древе {{ tree.count }} {{ plural(tree.count, "человек", "человека", "человек") }}, {{ generations }} {{ plural(generations, "поколение", "поколения", "поколений") }} предков.</p>
@@ -124,6 +126,8 @@ function label(u: (typeof upcoming.value)[number]): string {
           <RouterLink to="/timeline" class="btn ghost"><Icon name="clock" :size="20" />Лента</RouterLink>
         </div>
 
+        </div>
+        <div class="home-col">
         <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
         <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
 
@@ -140,6 +144,8 @@ function label(u: (typeof upcoming.value)[number]): string {
           </RouterLink>
           <RouterLink to="/history" class="link-back" style="margin-left: 4px">Вся история изменений</RouterLink>
         </template>
+        </div>
+        </div>
       </template>
     </template>
   </main>
