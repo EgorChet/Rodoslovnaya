@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import ConfirmHost from "@/components/ConfirmHost.vue";
 import PullRefresh from "@/components/PullRefresh.vue";
+import { pullActive, pullHeld, pullOffset } from "@/shared/pull";
 import Icon from "@/components/Icon.vue";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -50,7 +51,13 @@ watch(
     <p class="sub" style="margin-bottom: 16px">Скорее всего, на телефоне осталась старая версия. Обновите её.</p>
     <button class="btn block" @click="hardReload">Обновить</button>
   </main>
-  <div v-else :class="{ 'with-side': showTabs }"><RouterView /></div>
+  <div
+    v-else
+    :class="{ 'with-side': showTabs }"
+    :style="pullActive ? { transform: `translateY(${pullOffset}px)`, transition: pullHeld ? 'none' : 'transform 320ms cubic-bezier(0.23, 1, 0.32, 1)' } : undefined"
+  >
+    <RouterView />
+  </div>
   <ConfirmHost />
   <PullRefresh v-if="auth.signedIn" />
   <div v-if="showTabs" class="tabbar">

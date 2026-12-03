@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { pullActive, pullHeld, pullOffset } from "@/shared/pull";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -9,7 +10,7 @@ import { useTree } from "@/stores/tree";
  */
 const tree = useTree();
 const auth = useAuth();
-const offset = ref(0);
+const offset = pullOffset;
 const refreshing = ref(false);
 const THRESHOLD = 64;
 let startY = 0;
@@ -21,6 +22,7 @@ function start(e: TouchEvent) {
   if (refreshing.value || e.touches.length !== 1 || window.scrollY > 0 || modalOpen()) return;
   startY = e.touches[0].clientY;
   pulling = true;
+  pullHeld.value = true;
 }
 function move(e: TouchEvent) {
   if (!pulling) return;
@@ -30,18 +32,22 @@ function move(e: TouchEvent) {
     return;
   }
   const dy = e.touches[0].clientY - startY;
-  offset.value = dy > 0 ? Math.min(96, dy * 0.45) : 0;
+  // rubber band: the further you pull, the harder it gets
+  offset.value = dy > 0 ? 120 * (1 - Math.exp(-dy / 190)) : 0;
+  if (dy > 0) pullActive.value = true;
 }
 async function end() {
   if (!pulling) return;
   pulling = false;
-  const go = offset.value >= THRESHOLD * 0.7;
+  pullHeld.value = false;
+  const go = offset.value >= THRESHOLD;
   if (!go) {
     offset.value = 0;
+    setTimeout(() => (pullActive.value = false), 360);
     return;
   }
   refreshing.value = true;
-  offset.value = 52;
+  offset.value = 60;
   try {
     if (!auth.demo) await Promise.all([tree.load(), new Promise((r) => setTimeout(r, 700))]);
     window.dispatchEvent(new CustomEvent("rodoslovnaya:refresh"));
@@ -49,6 +55,7 @@ async function end() {
   } finally {
     refreshing.value = false;
     offset.value = 0;
+    setTimeout(() => (pullActive.value = false), 360);
   }
 }
 
@@ -65,13 +72,13 @@ onBeforeUnmount(() => {
   window.removeEventListener("touchcancel", end);
 });
 /** The tree grows as you pull: branches draw in, then the nodes pop. */
-const progress = computed(() => Math.min(1, offset.value / (THRESHOLD * 0.7)));
+const progress = computed(() => Math.min(1, offset.value / THRESHOLD));
 const branch = (from: number) => ({ strokeDashoffset: 1 - Math.max(0, Math.min(1, (progress.value - from) / (1 - from))) });
 const node = (from: number) => ({ transform: `scale(${Math.max(0, Math.min(1, (progress.value - from) / (1 - from)))})` });
 </script>
 
 <template>
-  <div class="ptr" :style="{ transform: `translate(-50%, ${offset - 60}px)`, opacity: offset > 4 ? 1 : 0 }" aria-hidden="true">
+  <div class="ptr" :class="{ held: pullHeld }" :style="{ transform: `translate(-50%, ${offset / 2 - 28}px) scale(${0.55 + 0.45 * progress})`, opacity: offset > 6 ? 1 : 0 }" aria-hidden="true">
     <svg width="36" height="36" viewBox="0 0 64 64" :class="{ 'logo-anim': refreshing }" fill="none">
       <g stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
         <path class="b b1" pathLength="1" d="M32 43.5V40M18 40H46M18 40V36M46 40V36" :style="refreshing ? undefined : branch(0)" />
@@ -92,7 +99,8 @@ const node = (from: number) => ({ transform: `scale(${Math.max(0, Math.min(1, (p
 </template>
 
 <style scoped>
-.ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; z-index: 80; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--shadow); pointer-events: none; transition: opacity 150ms; }
+.ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; z-index: 80; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--shadow); pointer-events: none; transition: opacity 150ms, transform 320ms cubic-bezier(0.23, 1, 0.32, 1); }
+.ptr.held { transition: opacity 150ms; }
 .ptr .b { stroke-dasharray: 1; }
 .ptr .n { transform-box: fill-box; transform-origin: center; }
 </style>
