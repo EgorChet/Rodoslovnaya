@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from "@/shared/confirm";
 import { RouterLink } from "vue-router";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
@@ -113,6 +114,10 @@ function changeMe() {
   }
   void router.push("/who");
 }
+const build = typeof __APP_BUILD_ID__ === "string" ? __APP_BUILD_ID__.slice(0, 7) : "";
+async function confirmLogout() {
+  if (await askConfirm("Выйти из приложения?", "Чтобы войти снова, понадобится пароль.", "Да, выйти")) logout();
+}
 function logout() {
   auth.logout();
   void router.replace("/login");
@@ -149,22 +154,29 @@ function logout() {
     </div>
 
     <template v-if="auth.isAdmin">
-      <div class="section-title">Данные</div>
-      <button class="btn ghost block" @click="exportGedcom"><Icon name="download" :size="20" />Скачать GEDCOM</button>
+      <div class="section-title">Для администратора</div>
+      <button class="row menu" style="width: 100%; text-align: left" @click="exportGedcom">
+        <span class="menu-ico"><Icon name="download" :size="22" /></span>
+        <span class="main"><span class="name">Сохранить копию древа</span><span class="meta">Файл GEDCOM: для резервной копии или других программ</span></span>
+      </button>
       <p v-if="message" class="faint" style="margin: 8px 4px 0">{{ message }}</p>
-      <label class="btn ghost block" style="margin-top: 8px; cursor: pointer"><Icon name="plus" :size="20" />Загрузить GEDCOM<input type="file" accept=".ged,.gedcom,text/plain" hidden @change="pickFile" /></label>
+      <label class="row menu" style="cursor: pointer; margin-top: 8px">
+        <span class="menu-ico"><Icon name="plus" :size="22" /></span>
+        <span class="main"><span class="name">Загрузить древо из файла</span><span class="meta">Осторожно: заменит всё текущее древо</span></span>
+        <input type="file" accept=".ged,.gedcom,text/plain" hidden @change="pickFile" />
+      </label>
       <div v-if="pending" class="card" style="margin-top: 8px">
         <p style="margin: 0 0 10px">В файле {{ Object.keys(pending.persons).length }} {{ plural(Object.keys(pending.persons).length, "человек", "человека", "человек") }}. Заменить ими текущее дерево?</p>
         <div style="display: flex; gap: 8px">
-          <button class="btn" style="flex: 1" :disabled="uploading" @click="confirmUpload">{{ uploading ? "Загружаем…" : "Заменить" }}</button>
+          <button class="btn danger" style="flex: 1" :disabled="uploading" @click="confirmUpload">{{ uploading ? "Загружаем…" : "Да, заменить" }}</button>
           <button class="btn ghost" :disabled="uploading" @click="pending = null">Отмена</button>
         </div>
       </div>
-      <button class="btn ghost block" style="margin-top: 8px" @click="tree.load()">Обновить из базы</button>
     </template>
 
     <div class="section-title">Аккаунт</div>
     <p class="sub" style="margin: 0 4px 10px">{{ auth.demo ? "Демо-режим" : auth.isAdmin ? "Вы вошли как администратор" : "Вы вошли как участник семьи" }}</p>
-    <button class="btn danger block" @click="logout"><Icon name="logout" :size="20" />Выйти</button>
+    <button class="btn danger block" @click="confirmLogout"><Icon name="logout" :size="20" />Выйти</button>
+    <p class="faint" style="margin: 18px 4px 0; text-align: center; font-size: 12px">Версия приложения: {{ build }}</p>
   </main>
 </template>
