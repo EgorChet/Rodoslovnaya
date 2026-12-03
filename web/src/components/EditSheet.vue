@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { diedWord } from "@/shared/format";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import type { Relation } from "@core/edit";
 import type { Person } from "@core/types";
 import { suggestPlaces } from "@core/quiz";
@@ -53,6 +53,21 @@ const placeChips = computed(() => {
   }
   return out.slice(0, 5);
 });
+
+/** Russian surname forms: Четвериков <-> Четверикова, Ломтев <-> Ломтева, Зарницкий <-> Зарницкая. */
+const feminine = (x: string) => (/(ский|цкий)$/.test(x) ? x.replace(/(с|ц)кий$/, "$1кая") : /(ий|ый|ой)$/.test(x) ? x.replace(/(ий|ый|ой)$/, "ая") : /[ая]$/.test(x) ? x : x + "а");
+const prefilledSurname = form.surname;
+watch(
+  () => form.sex,
+  (sex) => {
+    // only while the surname is still the one we filled in: follow the chosen sex
+    if (isEdit.value || !prefilledSurname) return;
+    const masc = prefilledSurname; // it was copied from the (male) parent
+    if (form.surname !== prefilledSurname && form.surname !== feminine(masc) && form.surname !== masc) return;
+    if (sex === "F") form.surname = feminine(masc);
+    else if (sex === "M") form.surname = masc;
+  },
+);
 
 function gedcomOf(x: Person): string {
   return x.birth?.date?.text ?? "";
