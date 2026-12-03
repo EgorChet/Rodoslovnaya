@@ -119,14 +119,14 @@ watch(
 </template>
 
 <style scoped>
-.viewer { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.94); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
+.viewer { position: fixed; inset: 0; z-index: 100; background: #0b0a09; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
 .viewer-top { display: flex; align-items: center; justify-content: space-between; color: #fff; min-height: 48px; flex: none; }
 .viewer-count { font-weight: 600; }
 .viewer-x { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
-.viewer-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; touch-action: pan-y; user-select: none; }
-.viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.viewer-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; display: grid; place-items: center; touch-action: pan-y; user-select: none; }
+.viewer-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .viewer-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
 .viewer-arrow.left { left: 4px; }
 .viewer-arrow.right { right: 4px; }
-.viewer-info { flex: none; max-height: 42dvh; overflow: auto; padding-top: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+.viewer-info { flex: none; max-height: 46dvh; overflow: auto; padding-top: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
 </style>
