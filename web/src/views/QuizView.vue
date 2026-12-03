@@ -88,7 +88,19 @@ watch(
 );
 
 /** Places taken from this person's own relatives first (Syktyvkar, not Paris, if their family is from Syktyvkar). */
-const frequentPlaces = computed(() => (tree.tree && q.value ? suggestPlaces(tree.tree, q.value.personId, 6) : []));
+const frequentPlaces = computed(() => {
+  if (!tree.tree || !q.value) return [];
+  const seen = new Set<string>();
+  const out: { label: string; value: string }[] = [];
+  for (const full of suggestPlaces(tree.tree, q.value.personId, 14)) {
+    const label = full.split(",")[0].trim();
+    const key = label.toLowerCase();
+    if (!label || seen.has(key) || ["россия", "ссср", "российская империя"].includes(key)) continue;
+    seen.add(key);
+    out.push({ label, value: full });
+  }
+  return out.slice(0, 6);
+});
 
 const canSave = computed(() => {
   const t = q.value?.type;
@@ -208,7 +220,7 @@ const QTEXT: Record<string, string> = {
           <template v-if="q.type === 'place'">
             <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Город, село" />
             <div v-if="frequentPlaces.length" class="tag-chips">
-              <button v-for="pl in frequentPlaces" :key="pl" type="button" class="chip-btn" @click="place = pl">{{ pl.split(",")[0] }}</button>
+              <button v-for="pl in frequentPlaces" :key="pl.value" type="button" class="chip-btn" @click="place = pl.value">{{ pl.label }}</button>
             </div>
           </template>
 
