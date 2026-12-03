@@ -64,7 +64,7 @@ async function hide(n: NoteRow) {
       <div style="white-space: pre-wrap">{{ n.body }}</div>
       <div class="faint" style="margin-top: 6px; display: flex; justify-content: space-between; gap: 8px">
         <span>{{ n.author }}, {{ new Date(n.created_at).toLocaleDateString("ru-RU") }}</span>
-        <button v-if="auth.isAdmin" style="color: var(--danger); min-height: 32px" @click="hide(n)">Скрыть</button>
+        <button v-if="auth.isAdmin" style="color: var(--danger); min-height: 32px" @click="hide(n)">Удалить</button>
       </div>
     </div>
     <label v-if="!auth.isAdmin" class="label">Ваше имя</label>
