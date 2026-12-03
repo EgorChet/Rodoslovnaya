@@ -17,7 +17,8 @@ const top = (items: string[], n = 6) => {
   return [...m.entries()].sort((x, y) => y[1] - x[1]).slice(0, n);
 };
 const surnames = computed(() => top(people.value.map((p) => p.surname.replace(/(а|ая)$/, "").trim())));
-const places = computed(() => top(people.value.map((p) => (p.birth?.place ?? "").split(",")[0].trim())));
+const GENERIC = ["россия", "ссср", "российская империя", "беларусь", "украина"];
+const places = computed(() => top(people.value.map((p) => (p.birth?.place ?? "").split(",")[0].replace(/\?/g, "").trim()).filter((x) => x.length > 1 && !GENERIC.includes(x.toLowerCase()))));
 const withBirth = computed(() => people.value.filter((p) => p.birth?.date?.year));
 const earliest = computed(() => [...withBirth.value].sort((a, b) => a.birth!.date!.year! - b.birth!.date!.year!).slice(0, 3));
 const longest = computed(() =>
@@ -52,9 +53,9 @@ const noBirth = computed(() => people.value.filter((p) => !p.birth?.date).length
     </template>
 
     <div class="section-title">Частые фамилии</div>
-    <div class="card"><div v-for="[s, n] in surnames" :key="s" class="sec" style="padding: 4px 0"><span>{{ s }}</span><span class="faint">{{ n }}</span></div></div>
+    <div class="card"><div v-for="[s, n] in surnames" :key="s" class="stat-row"><i :style="{ width: (n / surnames[0][1]) * 100 + '%' }"></i><span>{{ s }}</span><span class="faint">{{ n }}</span></div></div>
 
     <div class="section-title">Где рождались</div>
-    <div class="card"><div v-for="[s, n] in places" :key="s" class="sec" style="padding: 4px 0"><span>{{ s }}</span><span class="faint">{{ n }}</span></div></div>
+    <div class="card"><div v-for="[s, n] in places" :key="s" class="stat-row"><i :style="{ width: (n / places[0][1]) * 100 + '%' }"></i><span>{{ s }}</span><span class="faint">{{ n }}</span></div></div>
   </main>
 </template>
