@@ -45,6 +45,11 @@ function soonLabel(u: (typeof upcoming.value)[number]): string {
   return u.years ? `${base} · ${u.years} ${plural(u.years, "год", "года", "лет")}` : base;
 }
 const ICON = { birth: "birth", death: "death", marriage: "marriage", "death-anniversary": "death" } as const;
+/** First part of a place, without leftovers like "?" that came from old files. */
+function placeOf(p?: string): string {
+  const t = (p ?? "").split(",")[0].replace(/\?/g, "").trim();
+  return t.length > 1 ? t : "";
+}
 const WORD = { birth: "родился(лась)", death: "умер(ла)", marriage: "свадьба" } as const;
 function wordFor(e: { kind: "birth" | "death" | "marriage"; personIds: string[] }): string {
   if (e.kind === "marriage" || e.personIds.length !== 1) return WORD[e.kind];
@@ -80,17 +85,17 @@ function wordFor(e: { kind: "birth" | "death" | "marriage"; personIds: string[] 
     <template v-else>
       <div class="seg" style="margin-bottom: 8px">
         <button :class="{ on: kind === 'all' }" @click="kind = 'all'">Все</button>
-        <button :class="{ on: kind === 'birth' }" @click="kind = 'birth'">Рожд.</button>
+        <button :class="{ on: kind === 'birth' }" @click="kind = 'birth'">Рождения</button>
         <button :class="{ on: kind === 'death' }" @click="kind = 'death'">Смерти</button>
-        <button :class="{ on: kind === 'marriage' }" @click="kind = 'marriage'">Браки</button>
+        <button :class="{ on: kind === 'marriage' }" @click="kind = 'marriage'">Свадьбы</button>
       </div>
       <section v-for="[decade, list] in decades" :key="decade">
         <div class="section-title">{{ decade }}-е</div>
         <RouterLink v-for="(e, i) in list" :key="i" :to="`/person/${encodeURIComponent(e.personIds[0])}`" class="row">
-          <div class="avatar"><Icon :name="ICON[e.kind]" :size="22" /></div>
+          <Avatar v-if="tree.person(e.personIds[0])" :person="tree.person(e.personIds[0])!" />
           <div class="main">
             <div class="name">{{ e.personIds.map((id) => tree.name(id)).join(" и ") }}</div>
-            <div class="meta">{{ wordFor(e) }} · {{ dateRu({ text: e.text, year: e.year, month: e.month, day: e.day }) }}<span v-if="e.place">, {{ e.place.split(",")[0] }}</span></div>
+            <div class="meta">{{ wordFor(e) }} · {{ dateRu({ text: e.text, year: e.year, month: e.month, day: e.day }) }}<span v-if="placeOf(e.place)">, {{ placeOf(e.place) }}</span></div>
           </div>
           <span class="chev"><Icon name="chevron" :size="18" /></span>
         </RouterLink>
