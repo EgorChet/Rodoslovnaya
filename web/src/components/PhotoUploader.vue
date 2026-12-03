@@ -52,8 +52,19 @@ function removeItem(i: number) {
 
 // --- clipboard ---
 function onPaste(e: ClipboardEvent) {
-  const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
-  if (!files.length) return;
+  // Safari and iPhone give the picture as an item, not always in .files, so look at both.
+  const cd = e.clipboardData;
+  const files = [...(cd?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+  if (!files.length) {
+    for (const it of [...(cd?.items ?? [])]) {
+      const f = it.kind === "file" && it.type.startsWith("image/") ? it.getAsFile() : null;
+      if (f) files.push(f);
+    }
+  }
+  if (!files.length) {
+    if ((e.target as HTMLElement)?.dataset?.pasteZone !== undefined) error.value = "В буфере нет картинки. Скопируйте фото и вставьте ещё раз.";
+    return;
+  }
   e.preventDefault();
   add(files.map((f, i) => (f.name ? f : new File([f], `вставлено-${Date.now()}-${i}.png`, { type: f.type }))));
 }
@@ -74,6 +85,9 @@ async function pasteButton() {
 onMounted(() => window.addEventListener("paste", onPaste));
 onBeforeUnmount(() => window.removeEventListener("paste", onPaste));
 
+function clearZone(e: Event) {
+  (e.target as HTMLElement).textContent = "";
+}
 function drop(e: DragEvent) {
   dragging.value = false;
   add([...(e.dataTransfer?.files ?? [])]);
@@ -145,6 +159,9 @@ async function upload() {
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="choose" />
       <button class="btn block" :class="{ drag: dragging }" @click="fileInput?.click()">Добавить фото (можно несколько)</button>
       <button class="btn ghost block" style="margin-top: 8px" @click="pasteButton">Вставить из буфера обмена</button>
+      <div class="paste-zone" contenteditable="true" data-paste-zone role="textbox" aria-label="Место для вставки фото" inputmode="none" @input="clearZone">
+        Нажмите сюда и вставьте фото<br /><small>На телефоне: нажмите и удерживайте, затем «Вставить». На компьютере: ⌘V или Ctrl+V.</small>
+      </div>
       <p class="faint" style="margin: 8px 4px 0">Можно выбрать сразу много фото, перетащить их сюда или вставить (⌘V / Ctrl+V). Кто на фото, отметите потом.</p>
       <p v-if="error" class="err">{{ error }}</p>
     </template>
@@ -192,6 +209,9 @@ async function upload() {
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb-x { position: absolute; top: 2px; right: 2px; width: 30px; height: 30px; min-height: 30px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 13px; display: grid; place-items: center; }
 .thumb.add { border: 2px dashed var(--border); font-size: 28px; color: var(--text-muted); background: transparent; }
+.paste-zone { margin-top: 8px; padding: 14px; border: 2px dashed var(--border); border-radius: 14px; text-align: center; color: var(--text-muted); line-height: 1.4; outline: none; user-select: text; -webkit-user-select: text; }
+.paste-zone:focus { border-color: var(--accent); color: var(--text); }
+.paste-zone small { color: var(--text-faint); }
 .drag { outline: 3px dashed var(--accent); outline-offset: 3px; }
 .bar { height: 8px; border-radius: 4px; background: var(--surface-alt); margin-top: 12px; overflow: hidden; }
 .bar > div { height: 100%; background: var(--accent); transition: width 200ms var(--ease-out); }
