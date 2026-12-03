@@ -99,7 +99,11 @@ async function done() {
         <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
       </template>
       <p v-if="error" class="err">{{ error }}</p>
-      <button class="btn block" style="margin-top: 12px" @click="done">Готово</button>
+      <div class="done-bar"><button class="btn block" @click="done">Готово</button></div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.done-bar { position: sticky; bottom: -16px; margin: 12px -16px -16px; padding: 12px 16px 16px; background: var(--surface); }
+</style>

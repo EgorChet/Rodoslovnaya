@@ -226,12 +226,12 @@ watch(
           </div>
           <div v-if="next" class="slide" style="left: 100%"><img v-if="urlOf(next)" :src="urlOf(next)" alt="" draggable="false" /></div>
         </div>
-        <div class="viewer-zoom" @pointerdown.stop @pointerup.stop>
+        <div v-if="!editing" class="viewer-zoom" @pointerdown.stop @pointerup.stop>
           <button aria-label="Приблизить" :disabled="zoom >= MAX" @click.stop="setZoom(zoom * 1.6)">＋</button>
           <button aria-label="Отдалить" :disabled="zoom <= 1" @click.stop="setZoom(zoom / 1.6)">－</button>
         </div>
-        <button v-if="index > 0 && zoom === 1" class="viewer-arrow left" aria-label="Предыдущее фото" @pointerdown.stop @pointerup.stop @click.stop="go(-1)"><Icon name="back" :size="26" /></button>
-        <button v-if="index < photos.length - 1 && zoom === 1" class="viewer-arrow right" aria-label="Следующее фото" @pointerdown.stop @pointerup.stop @click.stop="go(1)"><Icon name="chevron" :size="26" /></button>
+        <button v-if="index > 0 && zoom === 1 && !editing" class="viewer-arrow left" aria-label="Предыдущее фото" @pointerdown.stop @pointerup.stop @click.stop="go(-1)"><Icon name="back" :size="26" /></button>
+        <button v-if="index < photos.length - 1 && zoom === 1 && !editing" class="viewer-arrow right" aria-label="Следующее фото" @pointerdown.stop @pointerup.stop @click.stop="go(1)"><Icon name="chevron" :size="26" /></button>
       </div>
 
       <div class="viewer-info">
