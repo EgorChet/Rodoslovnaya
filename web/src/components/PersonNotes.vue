@@ -58,7 +58,7 @@ async function hide(n: NoteRow) {
 
 <template>
   <div v-if="!auth.demo" class="section">
-    <div class="section-title">Что известно (записи семьи)</div>
+    <div class="section-title">Записи семьи</div>
     <p v-if="!notes.length" class="faint" style="margin: 0 4px 8px">Пока записей нет. Знаете что-то об этом человеке? Напишите ниже.</p>
     <div v-for="n in notes" :key="n.id" class="card" style="margin-bottom: 8px">
       <div style="white-space: pre-wrap">{{ n.body }}</div>

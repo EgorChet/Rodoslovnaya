@@ -33,6 +33,11 @@ const siblings = computed(() => tree.siblings(id.value));
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
 const avatarEdit = ref(false);
+/** A small child has no spouse or children: do not show empty "Муж / Дети" blocks with add buttons. */
+const tooYoung = computed(() => {
+  const y = p.value?.birth?.date?.year;
+  return Boolean(y && !p.value?.death && new Date().getFullYear() - y < 16);
+});
 const avatarBig = ref(false);
 const marrying = ref<string | null>(null);
 function marriageText(sp: string): string {
@@ -132,6 +137,7 @@ function saved(newId?: string) {
           <PersonRow v-if="motherId" :id="motherId" />
           <p v-if="!fatherId && !motherId" class="sub" style="margin: 0 4px">Не указаны.</p>
 
+          <template v-if="!tooYoung">
           <div class="section-title sec">
             <span>{{ p.sex === "F" ? "Муж" : p.sex === "M" ? "Жена" : "Супруг(а)" }}</span>
             <span class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Добавить</button></span>
@@ -156,6 +162,8 @@ function saved(newId?: string) {
             <PersonRow v-for="c in g.kids" :id="c" :key="c" />
           </template>
 
+          </template>
+
           <template v-if="siblings.length">
             <div class="section-title">Братья и сёстры</div>
             <PersonRow v-for="s in siblings" :id="s" :key="s" />
@@ -167,7 +175,7 @@ function saved(newId?: string) {
 
         <div class="pv-3">
           <template v-if="p.notes.length">
-            <div class="section-title">Что известно</div>
+            <div class="section-title">О человеке</div>
             <ClampNote v-for="(n, i) in p.notes" :key="i" :text="n" />
           </template>
           <PersonPhotos :person-id="id" />

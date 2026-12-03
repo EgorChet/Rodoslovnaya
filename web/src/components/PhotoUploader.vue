@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import AlbumPicker from "@/components/AlbumPicker.vue";
+import Icon from "@/components/Icon.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
 import { addPhotoRow, uploadPhotoFile } from "@/shared/api";
 import { shrink } from "@/shared/image";
@@ -28,6 +29,7 @@ const failed = ref(0);
 const error = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
+const showPaste = ref(false);
 const many = computed(() => items.value.length > 1);
 const quick = ref(false); // several photos chosen at once: upload straight away, no questions
 
@@ -170,12 +172,14 @@ async function upload() {
   <div @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="drop">
     <template v-if="!items.length">
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="choose" />
-      <button class="btn block" :class="{ drag: dragging }" @click="fileInput?.click()">Добавить фото (можно несколько)</button>
-      <button class="btn ghost block" style="margin-top: 8px" @click="pasteButton">Вставить из буфера обмена</button>
-      <div class="paste-zone" contenteditable="true" data-paste-zone role="textbox" aria-label="Место для вставки фото" inputmode="none" @input="clearZone">
-        Нажмите сюда и вставьте фото<br /><small>На телефоне: нажмите и удерживайте, затем «Вставить». На компьютере: ⌘V или Ctrl+V.</small>
+      <button class="btn block" :class="{ drag: dragging }" @click="fileInput?.click()"><Icon name="camera" :size="20" />Добавить фото</button>
+      <button class="link-back" style="min-height: 44px; margin: 4px 0 0" @click="showPaste = !showPaste">{{ showPaste ? "Скрыть вставку" : "Вставить из буфера обмена" }}</button>
+      <div v-if="showPaste">
+        <button class="btn ghost block" @click="pasteButton">Вставить скопированное фото</button>
+        <div class="paste-zone" contenteditable="true" data-paste-zone role="textbox" aria-label="Место для вставки фото" inputmode="none" @input="clearZone">
+          Если кнопка не сработала: нажмите сюда и подержите, затем «Вставить» (на компьютере ⌘V или Ctrl+V)
+        </div>
       </div>
-      <p class="faint" style="margin: 8px 4px 0">Можно выбрать сразу много фото, перетащить их сюда или вставить (⌘V / Ctrl+V). Несколько фото загрузятся сразу, без вопросов. Кто на них, отметите потом.</p>
       <p v-if="error" class="err">{{ error }}</p>
     </template>
 
