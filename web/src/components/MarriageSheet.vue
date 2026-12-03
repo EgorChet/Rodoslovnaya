@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import DateField from "@/components/DateField.vue";
+import { placeChips } from "@/shared/places";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -8,6 +9,7 @@ import { useTree } from "@/stores/tree";
 const props = defineProps<{ personId: string; spouseId: string }>();
 const emit = defineEmits<{ close: []; done: [] }>();
 const tree = useTree();
+const chips = computed(() => placeChips(tree.tree, props.personId));
 const auth = useAuth();
 
 const cur = tree.marriageOf(props.personId, props.spouseId);
@@ -65,6 +67,9 @@ async function save() {
         </div>
         <label class="label">Место свадьбы</label>
         <input v-model="form.place" class="input" autocomplete="off" />
+        <div v-if="chips.length" class="tag-chips">
+          <button v-for="c in chips" :key="c.value" type="button" class="chip-btn" @click="form.place = c.value">{{ c.label }}</button>
+        </div>
         <p v-if="error" class="err">{{ error }}</p>
         <div style="display: flex; gap: 10px; margin-top: 16px">
           <button type="button" class="btn ghost" style="flex: 1" @click="close">Отмена</button>
