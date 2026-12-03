@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { diedWord } from "@/shared/format";
 import { computed, reactive, ref } from "vue";
 import type { Relation } from "@core/edit";
 import type { Person } from "@core/types";
@@ -190,7 +191,7 @@ async function save() {
       </div>
 
       <label class="label" style="display: flex; align-items: center; gap: 10px; margin-top: 16px">
-        <input v-model="form.deceased" type="checkbox" style="width: 22px; height: 22px" /> Умер(ла)
+        <input v-model="form.deceased" type="checkbox" style="width: 22px; height: 22px" /> {{ diedWord(form.sex) }}
       </label>
       <template v-if="form.deceased">
         <DateField v-model="form.deathDate" label="Дата смерти" @error="(m) => (dateErrors.death = m)" />

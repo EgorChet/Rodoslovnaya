@@ -14,7 +14,7 @@ import { buildQuestions } from "@core/quiz";
 import ClampNote from "@/components/ClampNote.vue";
 import AvatarLightbox from "@/components/AvatarLightbox.vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
-import { dateRu, eventRu } from "@/shared/format";
+import { dateRu, eventRu, bornWord, diedWord } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -131,8 +131,8 @@ function saved(newId?: string) {
               <span class="faint">Даты</span>
               <button class="mini-btn" @click="sheet = 'edit'">Изменить</button>
             </div>
-            <div v-if="p.birth" style="margin-bottom: 10px"><div class="faint">Родился(лась)</div><div>{{ eventRu(p.birth) }}</div></div>
-            <div v-if="p.death && !p.hideDeath"><div class="faint">Умер(ла)</div><div>{{ eventRu(p.death) || "дата неизвестна" }}</div></div>
+            <div v-if="p.birth" style="margin-bottom: 10px"><div class="faint">{{ bornWord(p.sex) }}</div><div>{{ eventRu(p.birth) }}</div></div>
+            <div v-if="p.death && !p.hideDeath"><div class="faint">{{ diedWord(p.sex) }}</div><div>{{ eventRu(p.death) || "дата неизвестна" }}</div></div>
             <div v-if="!p.birth && (!p.death || p.hideDeath)" class="sub">Дат пока нет. Нажмите «Изменить», чтобы добавить.</div>
           </div>
         </div>

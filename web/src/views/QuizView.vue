@@ -5,7 +5,7 @@ import { buildQuestions, suggestPlaces, type Question } from "@core/quiz";
 import Avatar from "@/components/Avatar.vue";
 import DateField from "@/components/DateField.vue";
 import Icon from "@/components/Icon.vue";
-import { plural } from "@/shared/format";
+import { bornWord, diedWord, gw, plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -167,14 +167,15 @@ function resetSkipped() {
   saveSkip();
 }
 
-const QTEXT: Record<string, string> = {
-  birth: "Когда родился(лась)",
-  alive: "Жив(а) ли сейчас",
-  death: "Когда умер(ла)",
-  place: "Где родился(лась)",
-  father: "Как зовут отца",
-  mother: "Как зовут мать",
-};
+const QTEXT = (type: string, sex?: string): string =>
+  ({
+    birth: `Когда ${bornWord(sex).toLowerCase()}`,
+    alive: `${gw(sex, "Жив", "Жива", "Жив(а)")} ли сейчас`,
+    death: `Когда ${diedWord(sex).toLowerCase()}`,
+    place: `Где ${bornWord(sex).toLowerCase()}`,
+    father: "Как зовут отца",
+    mother: "Как зовут мать",
+  })[type] ?? "";
 </script>
 
 <template>
@@ -216,8 +217,8 @@ const QTEXT: Record<string, string> = {
 
           <h2 class="quiz-q">
             <template v-if="q.type === 'marriage'">Когда поженились {{ tree.name(person.id) }} и {{ partner ? tree.name(partner.id) : "" }}?</template>
-            <template v-else-if="q.type === 'alive'">Жив(а) ли сейчас {{ tree.name(person.id) }}?</template>
-            <template v-else>{{ QTEXT[q.type] }} {{ tree.name(person.id) }}?</template>
+            <template v-else-if="q.type === 'alive'">{{ QTEXT("alive", person.sex) }} {{ tree.name(person.id) }}?</template>
+            <template v-else>{{ QTEXT(q.type, person.sex) }} {{ tree.name(person.id) }}?</template>
           </h2>
 
           <!-- by question type -->
@@ -239,8 +240,8 @@ const QTEXT: Record<string, string> = {
           </template>
 
           <div v-if="q.type === 'alive'" class="quiz-yn">
-            <button class="btn" :disabled="busy" @click="isAlive(true)">Да, жив(а)</button>
-            <button class="btn ghost" :disabled="busy" @click="isAlive(false)">Нет, умер(ла)</button>
+            <button class="btn" :disabled="busy" @click="isAlive(true)">{{ gw(person?.sex, "Да, жив", "Да, жива", "Да, жив(а)") }}</button>
+            <button class="btn ghost" :disabled="busy" @click="isAlive(false)">{{ gw(person?.sex, "Нет, умер", "Нет, умерла", "Нет, умер(ла)") }}</button>
           </div>
 
           <p v-if="error" class="err">{{ error }}</p>

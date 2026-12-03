@@ -45,3 +45,8 @@ export function daysText(n: number): string {
 }
 
 export const MONTH_NAMES = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+
+/** "Родился" / "Родилась" / "Родился(лась)" depending on what is known about the person. */
+export const gw = (sex: string | undefined, m: string, f: string, u: string) => (sex === "M" ? m : sex === "F" ? f : u);
+export const bornWord = (sex?: string) => gw(sex, "Родился", "Родилась", "Родился(лась)");
+export const diedWord = (sex?: string) => gw(sex, "Умер", "Умерла", "Умер(ла)");

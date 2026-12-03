@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router";
 import Avatar from "@/components/Avatar.vue";
 import Icon from "@/components/Icon.vue";
 import { timeline, upcomingDates } from "@core/events";
-import { dateRu } from "@/shared/format";
+import { bornWord, dateRu, diedWord } from "@/shared/format";
 import { daysText, MONTHS_GEN, plural } from "@/shared/format";
 import { useTree } from "@/stores/tree";
 
@@ -46,6 +46,11 @@ function soonLabel(u: (typeof upcoming.value)[number]): string {
 }
 const ICON = { birth: "birth", death: "death", marriage: "marriage", "death-anniversary": "death" } as const;
 const WORD = { birth: "родился(лась)", death: "умер(ла)", marriage: "свадьба" } as const;
+function wordFor(e: { kind: "birth" | "death" | "marriage"; personIds: string[] }): string {
+  if (e.kind === "marriage" || e.personIds.length !== 1) return WORD[e.kind];
+  const sex = tree.person(e.personIds[0])?.sex;
+  return e.kind === "birth" ? bornWord(sex).toLowerCase() : diedWord(sex).toLowerCase();
+}
 </script>
 
 <template>
@@ -85,7 +90,7 @@ const WORD = { birth: "родился(лась)", death: "умер(ла)", marri
           <div class="avatar"><Icon :name="ICON[e.kind]" :size="22" /></div>
           <div class="main">
             <div class="name">{{ e.personIds.map((id) => tree.name(id)).join(" и ") }}</div>
-            <div class="meta">{{ WORD[e.kind] }} · {{ dateRu({ text: e.text, year: e.year, month: e.month, day: e.day }) }}<span v-if="e.place">, {{ e.place.split(",")[0] }}</span></div>
+            <div class="meta">{{ wordFor(e) }} · {{ dateRu({ text: e.text, year: e.year, month: e.month, day: e.day }) }}<span v-if="e.place">, {{ e.place.split(",")[0] }}</span></div>
           </div>
           <span class="chev"><Icon name="chevron" :size="18" /></span>
         </RouterLink>
