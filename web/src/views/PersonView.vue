@@ -11,6 +11,7 @@ import PersonPhotos from "@/components/PersonPhotos.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import Avatar from "@/components/Avatar.vue";
 import ClampNote from "@/components/ClampNote.vue";
+import AvatarLightbox from "@/components/AvatarLightbox.vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
 import { dateRu, eventRu } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
@@ -32,6 +33,7 @@ const siblings = computed(() => tree.siblings(id.value));
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
 const avatarEdit = ref(false);
+const avatarBig = ref(false);
 const marrying = ref<string | null>(null);
 function marriageText(sp: string): string {
   const m = tree.marriageOf(id.value, sp);
@@ -92,7 +94,8 @@ function saved(newId?: string) {
     <template v-if="p">
       <div style="display: flex; align-items: center; gap: 14px; margin: 8px 0 12px">
         <div style="position: relative; flex: none">
-          <Avatar :person="p" big />
+          <button v-if="p.avatar && !auth.demo" class="avatar-open" :aria-label="`Открыть фото: ${tree.name(id)}`" @click="avatarBig = true"><Avatar :person="p" big /></button>
+          <Avatar v-else :person="p" big />
           <button v-if="!auth.demo" class="avatar-badge" aria-label="Фото профиля" @click="avatarEdit = true"><Icon name="camera" :size="16" /></button>
         </div>
         <div style="min-width: 0">
@@ -192,6 +195,7 @@ function saved(newId?: string) {
 
     <EditSheet v-if="sheet && p" :person="p" :mode="sheet" @close="sheet = null" @saved="saved" />
     <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="saved()" />
+    <AvatarLightbox v-if="avatarBig && p?.avatar" :path="p.avatar" :name="tree.name(id)" @close="avatarBig = false" />
     <AvatarEditor v-if="avatarEdit && p" :person-id="id" @close="avatarEdit = false" @done="avatarDone" />
     <MergeSheet v-if="merging && p" :person="p" @close="merging = false" @done="saved()" />
     <div v-if="toast" class="toast">{{ toast }}</div>

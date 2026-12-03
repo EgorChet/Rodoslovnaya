@@ -324,3 +324,4 @@ input, textarea { caret-color: var(--accent); }
 .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
 .chip.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .chip.tag button { min-height: 28px; padding: 0 4px; }
+.avatar-open { display: block; padding: 0; border-radius: 50%; cursor: zoom-in; }

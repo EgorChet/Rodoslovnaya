@@ -151,7 +151,7 @@ async function save() {
   busy.value = true;
   error.value = "";
   try {
-    const out = 480;
+    const out = 720;
     const canvas = document.createElement("canvas");
     canvas.width = out;
     canvas.height = out;
