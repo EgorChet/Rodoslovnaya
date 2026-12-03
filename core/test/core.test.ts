@@ -264,3 +264,20 @@ test("quiz: place suggestions come from the person's own relatives first", () =>
   const s = suggestPlaces(t, anna.id, 3);
   assert.equal(s[0], "Syktyvkar");
 });
+
+import { addRelative } from "../edit.js";
+test("quiz: a former spouse's family is not followed, a current spouse's is farther away", () => {
+  let t = parseGedcom(SAMPLE, new Date("2026-01-01"));
+  const anna = Object.values(t.persons).find((p) => p.given === "Anna")!.id;
+  t = addRelative(t, anna, "spouse", { given: "Ex", surname: "Z", divorced: true });
+  const ex = Object.values(t.persons).find((p) => p.given === "Ex")!.id;
+  t = addRelative(t, ex, "father", { given: "ExFather" });
+  t = addRelative(t, anna, "spouse", { given: "Now", surname: "Y" });
+  const now = Object.values(t.persons).find((p) => p.given === "Now")!.id;
+  t = addRelative(t, now, "father", { given: "NowFather" });
+  const d = distances(t, anna);
+  assert.ok(!d.has(Object.values(t.persons).find((p) => p.given === "ExFather")!.id));
+  assert.equal(d.get(Object.values(t.persons).find((p) => p.given === "NowFather")!.id), 4);
+  const qs = buildQuestions(t, anna, new Date("2026-01-01"));
+  assert.ok(!qs.some((q) => q.personId === ex));
+});

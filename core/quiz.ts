@@ -1,4 +1,4 @@
-import { childrenOf, parentsOf, siblingsOf, spousesOf } from "./graph.js";
+import { childrenOf, isDivorced, parentsOf, siblingsOf, spousesOf } from "./graph.js";
 import type { Person, Tree } from "./types.js";
 
 /**
@@ -21,36 +21,56 @@ export interface Question {
 /** Weight inside one circle: basic facts first, places and missing parents later. */
 const WEIGHT: Record<QuestionType, number> = { birth: 1, alive: 2, death: 2, marriage: 3, father: 3, mother: 3, place: 4 };
 
-/** Closest-first distance over every kind of family link. */
-export function distances(tree: Tree, rootId: string): Map<string, number> {
-  const dist = new Map<string, number>([[rootId, 0]]);
-  let layer = [rootId];
-  while (layer.length) {
-    const next: string[] = [];
-    for (const id of layer) {
-      for (const n of [...parentsOf(tree, id), ...childrenOf(tree, id), ...spousesOf(tree, id), ...siblingsOf(tree, id)]) {
-        if (!dist.has(n) && tree.persons[n]) {
-          dist.set(n, dist.get(id)! + 1);
-          next.push(n);
-        }
-      }
+/** How a person is tied to the quiz centre: a relative by blood, a relative by marriage, or a former spouse. */
+export type Tie = "blood" | "inlaw" | "ex";
+
+/**
+ * Closest-first distance over family links. We do not go up to the parents or siblings of a former spouse at all, and
+ * the family of a current spouse counts as farther away (two extra steps), so questions stay about the quiz-taker's own line.
+ */
+export function relations(tree: Tree, rootId: string): Map<string, { dist: number; tie: Tie }> {
+  const out = new Map<string, { dist: number; tie: Tie }>([[rootId, { dist: 0, tie: "blood" }]]);
+  const done = new Set<string>();
+  for (;;) {
+    // pick the closest not yet expanded person
+    let cur: string | undefined;
+    for (const [id, v] of out) if (!done.has(id) && (cur === undefined || v.dist < out.get(cur)!.dist)) cur = id;
+    if (cur === undefined) break;
+    done.add(cur);
+    const { dist, tie } = out.get(cur)!;
+    if (tie === "ex") continue; // nothing is reached through a former spouse
+    const relax = (id: string, d: number, t: Tie) => {
+      if (!tree.persons[id]) return;
+      const old = out.get(id);
+      if (!old || d < old.dist) out.set(id, { dist: d, tie: t });
+    };
+    const up = tie === "inlaw" ? 3 : 1; // parents and siblings of an in-law are far
+    for (const n of parentsOf(tree, cur)) relax(n, dist + up, tie === "inlaw" ? "inlaw" : "blood");
+    for (const n of siblingsOf(tree, cur)) relax(n, dist + up, tie === "inlaw" ? "inlaw" : "blood");
+    for (const n of childrenOf(tree, cur)) relax(n, dist + 1, "blood");
+    if (tie === "blood") {
+      for (const n of spousesOf(tree, cur)) relax(n, dist + 1, isDivorced(tree, cur, n) ? "ex" : "inlaw");
     }
-    layer = next;
   }
-  return dist;
+  return out;
+}
+
+/** Closest-first distance only (see `relations`). */
+export function distances(tree: Tree, rootId: string): Map<string, number> {
+  return new Map([...relations(tree, rootId)].map(([id, v]) => [id, v.dist]));
 }
 
 const isPlaceholder = (p: Person) => !p.given.trim() || /^неизвестно/i.test(p.given) || /^неизвестно/i.test(p.surname);
 
 export function buildQuestions(tree: Tree, rootId: string, today = new Date()): Question[] {
-  const dist = distances(tree, rootId);
+  const rel = relations(tree, rootId);
   const out: Question[] = [];
   const year = today.getFullYear();
   const seenFamilies = new Set<string>();
 
-  for (const [id, d] of dist) {
+  for (const [id, { dist: d, tie }] of rel) {
     const p = tree.persons[id];
-    if (!p || isPlaceholder(p)) continue;
+    if (!p || isPlaceholder(p) || tie === "ex") continue; // nothing is asked about a former spouse
     const by = p.birth?.date?.year;
     if (!by) out.push({ key: `birth:${id}`, type: "birth", personId: id, dist: d });
     if (by && !p.death && by < year - 90) out.push({ key: `alive:${id}`, type: "alive", personId: id, dist: d });
