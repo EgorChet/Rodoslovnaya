@@ -383,3 +383,7 @@ input, textarea { caret-color: var(--accent); }
 
 /* With a bigger text size the bottom menu grows too (half as much, so it stays compact). */
 .tabbar { zoom: calc(1 + (var(--ui-zoom, 1) - 1) * 0.5); }
+@media (min-width: 960px) {
+  .up-wrap { max-width: 420px; }
+  .photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
+}

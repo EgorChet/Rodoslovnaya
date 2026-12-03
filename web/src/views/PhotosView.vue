@@ -83,7 +83,7 @@ function show(p: PhotoRow) {
     <h1 class="page-title">Фото</h1>
     <p v-if="auth.demo" class="sub pad">В демо фото не загружаются. Войдите по паролю семьи.</p>
     <template v-else>
-      <PhotoUploader :albums="albumNames" :album="album && album !== UNTAGGED ? album : ''" @done="uploaded" />
+      <div class="up-wrap"><PhotoUploader :albums="albumNames" :album="album && album !== UNTAGGED ? album : ''" @done="uploaded" /></div>
       <div v-if="message" class="card" style="margin-top: 10px"><b>{{ message }}</b><button v-if="untagged.length" class="mini-btn" style="margin-left: 8px" @click="(album = UNTAGGED), (view = 'all'), (message = '')">Разложить по альбомам, если хотите</button></div>
 
       <div class="seg" style="margin-top: 12px">
