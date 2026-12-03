@@ -17,7 +17,7 @@ const STEPS = [
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <button class="link-back" @click="router.back()"><Icon name="back" :size="20" />Назад</button>
     <h1 class="page-title">Как пользоваться</h1>
     <div v-for="(s, i) in STEPS" :key="s.t" class="card help-step">

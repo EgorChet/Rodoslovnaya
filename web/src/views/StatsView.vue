@@ -34,7 +34,7 @@ const noBirth = computed(() => people.value.filter((p) => !p.birth?.date).length
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <button class="link-back" @click="router.back()"><Icon name="back" :size="20" />Назад</button>
     <h1 class="page-title">Древо в цифрах</h1>
     <div class="stat-grid">

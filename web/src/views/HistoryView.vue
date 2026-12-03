@@ -49,7 +49,7 @@ const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric"
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <button class="link-back" @click="router.back()"><Icon name="back" :size="20" />Назад</button>
     <h1 class="page-title">История изменений</h1>
     <p class="sub" style="margin: -6px 0 12px">Кто и что менял в древе. {{ auth.isAdmin ? "Любую правку можно откатить." : "Откатывает только админ." }}</p>

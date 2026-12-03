@@ -179,7 +179,7 @@ const QTEXT = (type: string, sex?: string): string =>
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <button class="link-back" @click="router.back()"><Icon name="back" :size="20" />Назад</button>
     <h1 class="page-title">Заполним древо</h1>
 

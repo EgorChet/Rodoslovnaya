@@ -125,7 +125,7 @@ function logout() {
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <h1 class="page-title">Ещё</h1>
 
     <div class="section-title" style="margin-top: 8px">Вы в древе</div>

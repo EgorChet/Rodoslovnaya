@@ -59,7 +59,7 @@ function wordFor(e: { kind: "birth" | "death" | "marriage"; personIds: string[] 
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <h1 class="page-title">Лента</h1>
     <div class="seg" style="margin-bottom: 14px">
       <button :class="{ on: tab === 'soon' }" @click="tab = 'soon'">Скоро</button>

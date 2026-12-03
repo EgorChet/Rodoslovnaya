@@ -25,7 +25,7 @@ function swap() {
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <button class="link-back" @click="router.back()"><Icon name="back" :size="20" />Назад</button>
     <h1 class="page-title">Кто кем приходится</h1>
     <p class="sub" style="margin: 0 4px 12px">Выберите двух людей, и приложение скажет, кто они друг другу.</p>
