@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from "vue";
 import type { Relation } from "@core/edit";
 import type { Person } from "@core/types";
+import { suggestPlaces } from "@core/quiz";
 import DateField from "@/components/DateField.vue";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -20,7 +21,7 @@ const title = computed(
 const p = props.person;
 const form = reactive({
   given: isEdit.value ? p.given : "",
-  surname: isEdit.value ? p.surname : props.mode === "child" && p.sex === "M" ? p.surname : "",
+  surname: isEdit.value ? p.surname : props.mode === "child" && p.sex === "M" ? p.surname : props.mode === "father" ? (p.sex === "F" ? p.surname.replace(/(ая|а)$/, "") : p.surname) : "",
   marriedName: isEdit.value ? p.marriedName ?? "" : "",
   sex: (isEdit.value ? p.sex : props.mode === "father" ? "M" : props.mode === "mother" ? "F" : "U") as "M" | "F" | "U",
   birthDate: isEdit.value ? (p.birth?.date ? gedcomOf(p) : "") : "",
@@ -35,6 +36,21 @@ const form = reactive({
   author: auth.actor,
   divorced: false,
   withSpouse: tree.spouses(props.person.id)[0] ?? "none",
+});
+
+/** Places of this person's own relatives, nearest first: the likely answer is usually among them. */
+const placeChips = computed(() => {
+  if (!tree.tree) return [];
+  const seen = new Set<string>();
+  const out: { label: string; value: string }[] = [];
+  for (const full of suggestPlaces(tree.tree, props.person.id, 12)) {
+    const label = full.split(",")[0].trim();
+    const key = label.toLowerCase();
+    if (!label || seen.has(key) || ["россия", "ссср", "российская империя"].includes(key)) continue;
+    seen.add(key);
+    out.push({ label, value: full });
+  }
+  return out.slice(0, 5);
 });
 
 function gedcomOf(x: Person): string {
@@ -149,13 +165,16 @@ async function save() {
         <input v-model="form.author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
       </template>
       <p v-if="!isEdit" class="sub" style="margin: 0 0 6px">Для: {{ tree.name(person.id) }}</p>
+      <p class="faint" style="margin: 0 0 4px">Достаточно имени или фамилии. Чего не знаете, оставьте пустым.</p>
 
       <label class="label">Имя (и отчество)</label>
       <input v-model="form.given" class="input" autocomplete="off" />
       <label class="label">Фамилия</label>
       <input v-model="form.surname" class="input" autocomplete="off" />
-      <label class="label">Фамилия в браке (необязательно)</label>
-      <input v-model="form.marriedName" class="input" autocomplete="off" />
+      <template v-if="form.sex === 'F'">
+        <label class="label">Фамилия в браке (необязательно)</label>
+        <input v-model="form.marriedName" class="input" autocomplete="off" />
+      </template>
 
       <label class="label">Пол</label>
       <div class="seg">
@@ -166,6 +185,9 @@ async function save() {
       <DateField v-model="form.birthDate" label="Дата рождения" @error="(m) => (dateErrors.birth = m)" />
       <label class="label">Место рождения</label>
       <input v-model="form.birthPlace" class="input" autocomplete="off" />
+      <div v-if="placeChips.length" class="tag-chips">
+        <button v-for="c in placeChips" :key="c.value" type="button" class="chip-btn" @click="form.birthPlace = c.value">{{ c.label }}</button>
+      </div>
 
       <label class="label" style="display: flex; align-items: center; gap: 10px; margin-top: 16px">
         <input v-model="form.deceased" type="checkbox" style="width: 22px; height: 22px" /> Умер(ла)
@@ -174,6 +196,9 @@ async function save() {
         <DateField v-model="form.deathDate" label="Дата смерти" @error="(m) => (dateErrors.death = m)" />
         <label class="label">Место смерти</label>
         <input v-model="form.deathPlace" class="input" autocomplete="off" />
+        <div v-if="placeChips.length" class="tag-chips">
+          <button v-for="c in placeChips" :key="c.value" type="button" class="chip-btn" @click="form.deathPlace = c.value">{{ c.label }}</button>
+        </div>
         <label v-if="auth.isAdmin" class="label" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px">
           <input v-model="form.hideDeath" type="checkbox" style="width: 22px; height: 22px; flex: none" />
           <span>Скрыть смерть в приложении: без даты, места и напоминаний. Данные остаются в базе.</span>
@@ -201,7 +226,7 @@ async function save() {
       <textarea v-model="form.notes" class="textarea" />
 
       <p v-if="error" class="err">{{ error }}</p>
-      <div style="display: flex; gap: 10px; margin-top: 16px">
+      <div class="sheet-actions">
         <button type="button" class="btn ghost" style="flex: 1" @click="close">Отмена</button>
         <button class="btn" style="flex: 2" :disabled="busy">{{ busy ? "Сохраняем…" : "Сохранить" }}</button>
       </div>
