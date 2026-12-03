@@ -76,10 +76,10 @@ function digits(e: Event, field: "day" | "year", max: number) {
     <template v-else>
       <div class="date-grid">
         <select v-model="q" class="select" aria-label="Точность">
-          <option value="">точно</option>
-          <option value="ABT">около</option>
-          <option value="BEF">до</option>
-          <option value="AFT">после</option>
+          <option value="">Точная дата</option>
+          <option value="ABT">Примерно (около)</option>
+          <option value="BEF">Не позже (до)</option>
+          <option value="AFT">Не раньше (после)</option>
         </select>
         <input class="input" inputmode="numeric" placeholder="день" :value="day" aria-label="День" @input="digits($event, 'day', 2)" />
         <select v-model="month" class="select" aria-label="Месяц">
@@ -96,7 +96,7 @@ function digits(e: Event, field: "day" | "year", max: number) {
 </template>
 
 <style scoped>
-.date-grid { display: grid; grid-template-columns: 1.1fr 0.8fr 1.5fr 1fr; gap: 6px; }
+.date-grid { display: grid; grid-template-columns: 0.8fr 1.7fr 1fr; gap: 6px; }
+.date-grid > .select:first-child { grid-column: 1 / -1; }
 .date-grid .input, .date-grid .select { padding: 0 8px; min-width: 0; }
-@media (max-width: 360px) { .date-grid { grid-template-columns: 1fr 1fr; } }
 </style>
