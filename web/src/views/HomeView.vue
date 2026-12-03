@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ancestorDepth, upcomingDates } from "@core/events";
+import { buildQuestions } from "@core/quiz";
 import Icon from "@/components/Icon.vue";
 import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
@@ -44,24 +45,14 @@ function when(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
-const gaps = computed(() => {
-  if (!tree.tree || !tree.rootId) return [];
-  const out: { id: string; what: string }[] = [];
-  const seen = new Set<string>();
-  const walk = (id: string, depth: number) => {
-    if (depth > 4 || seen.has(id)) return;
-    seen.add(id);
-    const p = tree.person(id);
-    if (!p) return;
-    if (depth > 0 && !p.birth?.date) out.push({ id, what: "нет даты рождения" });
-    else if (depth > 0 && !p.birth?.place) out.push({ id, what: "нет места рождения" });
-    const [f, m] = tree.fatherMother(id);
-    if (f) walk(f, depth + 1);
-    if (m) walk(m, depth + 1);
-  };
-  walk(tree.rootId, 0);
-  return out.slice(0, 4);
-});
+const quizCount = computed(() => (tree.tree && tree.rootId ? buildQuestions(tree.tree, tree.rootId).filter((q) => q.dist <= 2 && !skippedKeys().includes(q.key)).length : 0));
+function skippedKeys(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem("rodoslovnaya.quiz.skip") ?? "[]");
+  } catch {
+    return [];
+  }
+}
 const meNoPhoto = computed(() => !auth.demo && tree.rootId && !tree.person(tree.rootId)?.avatar);
 
 const results = computed(() => tree.search(query.value));
@@ -126,10 +117,14 @@ function label(u: (typeof upcoming.value)[number]): string {
           <RouterLink to="/timeline" class="btn ghost"><Icon name="clock" :size="20" />Лента</RouterLink>
         </div>
 
-        <template v-if="gaps.length && !auth.demo">
-          <div class="section-title">Помогите дополнить</div>
-          <PersonRow v-for="g in gaps" :id="g.id" :key="g.id" :extra="g.what" />
-        </template>
+        <RouterLink v-if="!auth.demo && quizCount" to="/quiz" class="card quiz-teaser">
+          <span class="menu-ico"><Icon name="check" :size="22" /></span>
+          <span class="main">
+            <span class="name">Помогите заполнить древо</span>
+            <span class="meta">{{ quizCount }} {{ plural(quizCount, "вопрос", "вопроса", "вопросов") }} о близких родных. Не знаете, пропустите.</span>
+          </span>
+          <span class="chev"><Icon name="chevron" :size="18" /></span>
+        </RouterLink>
 
         <template v-if="recent.length">
           <div class="section-title">Что нового</div>

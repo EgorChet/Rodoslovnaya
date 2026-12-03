@@ -20,6 +20,7 @@ export const router = createRouter({
     { path: "/timeline", name: "timeline", component: () => import("@/views/TimelineView.vue") },
     { path: "/photos", name: "photos", component: () => import("@/views/PhotosView.vue") },
     { path: "/help", name: "help", component: () => import("@/views/HelpView.vue") },
+    { path: "/quiz", name: "quiz", component: () => import("@/views/QuizView.vue") },
     { path: "/relation", name: "relation", component: () => import("@/views/RelationView.vue") },
     { path: "/stats", name: "stats", component: () => import("@/views/StatsView.vue") },
     { path: "/history", name: "history", component: () => import("@/views/HistoryView.vue") },

@@ -98,6 +98,7 @@ async function confirmUpload() {
 }
 
 const MENU = [
+  { to: "/quiz", icon: "check", title: "Заполним древо", text: "Короткие вопросы о родных. Не знаете, пропустите" },
   { to: "/relation", icon: "relation", title: "Кто кем приходится", text: "Выберите двух людей, и узнаете родство" },
   { to: "/stats", icon: "chart", title: "Древо в цифрах", text: "Сколько людей, фамилии, места, долгожители" },
   { to: "/history", icon: "clock", title: "История изменений", text: "Кто и что менял в древе" },

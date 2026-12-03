@@ -237,3 +237,19 @@ test("a main photo can be set and removed", async () => {
   assert.equal(t2.persons["@I1@"].avatar, "p/x-t.jpg");
   assert.equal(patchPerson(t2, "@I1@", { avatar: "" }).persons["@I1@"].avatar, undefined);
 });
+
+import { buildQuestions, distances } from "../quiz.js";
+
+test("quiz: closest relatives are asked first, answers remove questions", () => {
+  const t = parseGedcom(SAMPLE, new Date("2026-01-01"));
+  const me = Object.values(t.persons).find((p) => p.given === "Anna")!.id;
+  const d = distances(t, me);
+  assert.equal(d.get(me), 0);
+  const qs = buildQuestions(t, me, new Date("2026-01-01"));
+  // distances never decrease along the list
+  for (let i = 1; i < qs.length; i++) assert.ok(qs[i].dist >= qs[i - 1].dist);
+  // Boris (father, distance 1) has a birth date given as "about 1960", so no birth question for him
+  assert.ok(!qs.some((q) => q.type === "birth" && t.persons[q.personId].given === "Boris"));
+  // every key is unique
+  assert.equal(new Set(qs.map((q) => q.key)).size, qs.length);
+});

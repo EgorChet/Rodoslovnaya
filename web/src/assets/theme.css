@@ -343,3 +343,7 @@ input, textarea { caret-color: var(--accent); }
 .ped-card.empty.add .y { color: var(--accent); text-align: center; }
 .near-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-weight: 600; font-size: 15px; }
 .near-chip .avatar.small { margin: 0; }
+.quiz-teaser { display: flex; align-items: center; gap: 12px; margin-top: 12px; border-color: var(--accent); }
+.quiz-teaser .main { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.quiz-teaser .name { font-weight: 600; }
+.quiz-teaser .meta { font-size: 14px; color: var(--text-muted); }
