@@ -102,11 +102,17 @@ export function buildQuestions(tree: Tree, rootId: string, today = new Date()): 
  */
 export function suggestPlaces(tree: Tree, personId: string, limit = 6): string[] {
   const near = distances(tree, personId);
-  const score = new Map<string, number>();
+  // for each place: the closest relative linked to it, and how many relatives mention it
+  const seen = new Map<string, { d: number; n: number }>();
   const add = (place: string | undefined, d: number) => {
     const t = place?.trim();
     if (!t) return;
-    score.set(t, (score.get(t) ?? 0) + 1 / (1 + d));
+    const cur = seen.get(t);
+    if (!cur) seen.set(t, { d, n: 1 });
+    else {
+      cur.d = Math.min(cur.d, d);
+      cur.n++;
+    }
   };
   for (const [id, d] of near) {
     if (id === personId || d > 3) continue;
@@ -118,7 +124,8 @@ export function suggestPlaces(tree: Tree, personId: string, limit = 6): string[]
     const d = Math.min(near.get(f.husbandId ?? "") ?? 9, near.get(f.wifeId ?? "") ?? 9);
     if (d <= 3) add(f.marriage?.place, d + 1);
   }
-  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
+  // nearest relative first, then the place most relatives share
+  const ranked = [...seen.entries()].sort((a, b) => a[1].d - b[1].d || b[1].n - a[1].n).map(([p]) => p);
   if (ranked.length >= limit) return ranked.slice(0, limit);
   // not enough close places: add the most common ones in the whole tree
   const overall = new Map<string, number>();

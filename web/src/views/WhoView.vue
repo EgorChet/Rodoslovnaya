@@ -10,6 +10,13 @@ const tree = useTree();
 const router = useRouter();
 const query = ref("");
 const results = computed(() => tree.search(query.value, 20));
+/** Living relatives, so someone who does not want to type can simply pick themselves. */
+const living = computed(() =>
+  Object.values(tree.tree?.persons ?? {})
+    .filter((p) => !p.death && p.given.trim() && !/^неизвестно/i.test(p.given) && (p.birth?.date?.year ?? 2000) >= 1935)
+    .sort((a, b) => a.surname.localeCompare(b.surname, "ru") || a.given.localeCompare(b.given, "ru"))
+    .slice(0, 80),
+);
 
 function choose(id: string) {
   tree.setMe(id);
@@ -42,7 +49,12 @@ function skip() {
         <PersonRow :id="p.id" as="div" />
       </button>
     </template>
-    <p v-else class="faint pad">Начните вводить имя. В списке будут все, кто есть в древе.</p>
+    <template v-else>
+      <div class="section-title">Или выберите из списка</div>
+      <button v-for="p in living" :key="p.id" class="pick" @click="choose(p.id)">
+        <PersonRow :id="p.id" as="div" />
+      </button>
+    </template>
 
     <button class="btn ghost block" style="margin-top: 20px" @click="skip">Пропустить</button>
   </main>

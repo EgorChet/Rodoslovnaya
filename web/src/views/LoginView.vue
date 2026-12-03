@@ -8,6 +8,7 @@ import { useAuth } from "@/stores/auth";
 const auth = useAuth();
 const router = useRouter();
 const password = ref("");
+const visible = ref(false);
 const busy = ref(false);
 const error = ref("");
 
@@ -32,7 +33,7 @@ function demo() {
 </script>
 
 <template>
-  <main class="page" style="display: grid; min-height: 100dvh; align-content: center; gap: 22px">
+  <main class="page login-in" style="display: grid; min-height: 100dvh; align-content: center; gap: 22px">
     <div>
       <Logo :size="72" style="margin-bottom: 18px" />
       <h1 class="page-title" style="margin: 0 0 6px; font-size: 34px">Родословная</h1>
@@ -40,7 +41,10 @@ function demo() {
     </div>
     <form @submit.prevent="submit">
       <label class="label" for="pw" style="margin-top: 0">Пароль</label>
-      <input id="pw" v-model="password" class="input" type="password" autocomplete="current-password" enterkeyhint="go" />
+      <div class="pw-wrap">
+        <input id="pw" v-model="password" class="input" :type="visible ? 'text' : 'password'" autocomplete="current-password" enterkeyhint="go" />
+        <button type="button" class="pw-eye" :aria-pressed="visible" @click="visible = !visible">{{ visible ? "Скрыть" : "Показать" }}</button>
+      </div>
       <p v-if="error" class="err" role="alert">{{ error }}</p>
       <button class="btn block" style="margin-top: 14px" :disabled="busy || !password">{{ busy ? "Входим…" : "Войти" }}</button>
     </form>
