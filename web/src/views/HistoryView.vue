@@ -43,6 +43,8 @@ async function revert(r: HistoryRow) {
     busy.value = null;
   }
 }
+const blocksAll = (r: HistoryRow) => describeChange(r.before, r.after).length;
+const blocks = (r: HistoryRow) => describeChange(r.before, r.after).slice(0, 4);
 const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 </script>
 
@@ -57,8 +59,8 @@ const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric"
     <div v-for="r in rows" :key="r.id" class="card" style="margin-top: 8px">
       <div style="font-weight: 600" :style="{ textDecoration: r.reverted ? 'line-through' : 'none' }">{{ r.summary }}</div>
       <div class="faint">{{ r.actor }}, {{ when(r.created_at) }}<span v-if="r.reverted"> · откатено</span></div>
-      <div v-for="(c, i) in describeChange(r.before, r.after).slice(0, 4)" :key="i" class="chg">
-        <b v-if="describeChange(r.before, r.after).length > 1 || c.who !== 'Семья'">{{ c.who }}</b>
+      <div v-for="(c, i) in blocks(r)" :key="i" class="chg">
+        <b v-if="blocksAll(r) > 1 || (c.who !== 'Семья' && !r.summary.includes(c.who))">{{ c.who }}</b>
         <div v-for="(l, k) in c.lines" :key="k">{{ l }}</div>
       </div>
       <div style="display: flex; gap: 8px; margin-top: 8px">
