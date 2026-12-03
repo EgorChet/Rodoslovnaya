@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ancestorDepth, upcomingDates } from "@core/events";
 import Icon from "@/components/Icon.vue";
 import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
+import { listHistory, type HistoryRow } from "@/shared/api";
 import { daysText, plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -29,6 +30,21 @@ function closeHint() {
     /* ignore */
   }
 }
+
+const recent = ref<HistoryRow[]>([]);
+onMounted(async () => {
+  if (auth.demo) return;
+  try {
+    recent.value = (await listHistory(await auth.accessToken(), 6)).filter((h) => !h.reverted).slice(0, 4);
+  } catch {
+    recent.value = [];
+  }
+});
+function when(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+const meNoPhoto = computed(() => !auth.demo && tree.rootId && !tree.person(tree.rootId)?.avatar);
 
 const results = computed(() => tree.search(query.value));
 const upcoming = computed(() => (tree.tree ? upcomingDates(tree.tree, new Date(), 45).slice(0, 8) : []));
@@ -79,10 +95,28 @@ function label(u: (typeof upcoming.value)[number]): string {
         <PersonRow v-if="tree.rootId" :id="tree.rootId" />
         <p class="faint" style="margin: 10px 4px 0">В древе {{ tree.count }} {{ plural(tree.count, "человек", "человека", "человек") }}, {{ generations }} {{ plural(generations, "поколение", "поколения", "поколений") }} предков.</p>
 
-        <RouterLink :to="`/tree/${encodeURIComponent(tree.rootId ?? '')}`" class="btn block" style="margin-top: 16px"><Icon name="tree" :size="20" />Открыть древо</RouterLink>
+        <RouterLink v-if="meNoPhoto" :to="`/person/${encodeURIComponent(tree.rootId ?? '')}`" class="card" style="display: flex; align-items: center; gap: 12px; margin-top: 12px">
+          <Icon name="camera" :size="24" />
+          <span><b>Добавьте своё фото</b><br /><span class="faint">Откройте свою страницу и нажмите на камеру на кружке.</span></span>
+        </RouterLink>
+
+        <div class="home-actions">
+          <RouterLink :to="`/tree/${encodeURIComponent(tree.rootId ?? '')}`" class="btn"><Icon name="tree" :size="20" />Древо</RouterLink>
+          <RouterLink to="/photos" class="btn ghost"><Icon name="photo" :size="20" />Фото</RouterLink>
+          <RouterLink to="/timeline" class="btn ghost"><Icon name="clock" :size="20" />Лента</RouterLink>
+        </div>
 
         <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
         <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
+
+        <template v-if="recent.length">
+          <div class="section-title">Что нового</div>
+          <RouterLink v-for="h in recent" :key="h.id" :to="h.person_id ? `/person/${encodeURIComponent(h.person_id)}` : '/history'" class="card news">
+            <div>{{ h.summary }}</div>
+            <div class="faint">{{ h.actor }} · {{ when(h.created_at) }}</div>
+          </RouterLink>
+          <RouterLink to="/history" class="link-back" style="margin-left: 4px">Вся история изменений</RouterLink>
+        </template>
       </template>
     </template>
   </main>

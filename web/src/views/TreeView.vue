@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import Avatar from "@/components/Avatar.vue";
 import PersonRow from "@/components/PersonRow.vue";
-import { initials } from "@/shared/format";
 import { useTree } from "@/stores/tree";
 
 const tree = useTree();
@@ -90,8 +90,9 @@ function go(id: string) {
           <div v-for="(chunk, ki) in g.chunks" :key="ki" class="ped-row" style="margin-bottom: 6px" :style="{ gridTemplateColumns: `repeat(${chunk.length}, minmax(0, 1fr))` }">
             <template v-for="(id, ci) in chunk" :key="ci">
               <button v-if="id && tree.person(id)" class="ped-card" :class="tree.person(id)!.sex" style="min-height: 52px" @click="go(id)">
-                <div v-if="g.level < 4" class="n"><span class="nm">{{ tree.person(id)!.given.split(" ")[0] }}</span><span class="nm">{{ tree.person(id)!.surname }}</span></div>
-                <div v-else class="n">{{ initials(tree.person(id)!) }}</div>
+                <Avatar v-if="g.level < 3" :person="tree.person(id)!" small />
+                <div v-if="g.level < 4" class="n wrap"><span class="nm">{{ tree.person(id)!.given.split(" ")[0] }}</span><span class="nm">{{ tree.person(id)!.surname }}</span></div>
+                <div v-else class="n"><span class="nm">{{ tree.person(id)!.given.charAt(0) }}.</span><span class="nm">{{ tree.person(id)!.surname }}</span></div>
                 <div class="y">{{ g.level < 4 ? tree.years(id) : tree.person(id)!.birth?.date?.year ?? "" }}</div>
               </button>
               <div v-else class="ped-card empty" style="min-height: 52px"><div class="n">—</div></div>
@@ -99,7 +100,7 @@ function go(id: string) {
           </div>
         </section>
       </div>
-      <p class="faint" style="margin: 12px 4px">Самые дальние ряды показывают инициалы и год. Нажмите на карточку, чтобы раскрыть человека.</p>
+      <p class="faint" style="margin: 12px 4px">В дальних рядах — инициал, фамилия и год. Нажмите на карточку, чтобы открыть человека.</p>
       <PersonRow v-if="focusId" :id="focusId" relation style="margin-top: 8px" />
     </template>
 

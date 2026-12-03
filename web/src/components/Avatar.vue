@@ -6,7 +6,7 @@ import { initials } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 
 /** A person's avatar: the main photo if there is one, otherwise the initials on a tinted circle. */
-const props = defineProps<{ person: Person; big?: boolean }>();
+const props = defineProps<{ person: Person; big?: boolean; small?: boolean }>();
 const auth = useAuth();
 const url = ref("");
 const failed = ref(false);
@@ -26,7 +26,7 @@ const text = computed(() => initials(props.person));
 </script>
 
 <template>
-  <div class="avatar" :class="[person.sex, { big }]" :style="url ? { padding: 0, overflow: 'hidden' } : undefined">
+  <div class="avatar" :class="[person.sex, { big, small }]" :style="url ? { padding: 0, overflow: 'hidden' } : undefined">
     <img v-if="url && !failed" :src="url" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block" @error="failed = true" />
     <template v-else>{{ text }}</template>
   </div>

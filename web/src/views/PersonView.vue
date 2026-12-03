@@ -10,6 +10,7 @@ import PersonNotes from "@/components/PersonNotes.vue";
 import PersonPhotos from "@/components/PersonPhotos.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import Avatar from "@/components/Avatar.vue";
+import ClampNote from "@/components/ClampNote.vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
 import { dateRu, eventRu } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
@@ -101,9 +102,6 @@ function saved(newId?: string) {
             <div v-if="p.death && !p.hideDeath"><div class="faint">Умер(ла)</div><div>{{ eventRu(p.death) || "дата неизвестна" }}</div></div>
             <div v-if="!p.birth && (!p.death || p.hideDeath)" class="sub">Дат пока нет. Нажмите «Изменить», чтобы добавить.</div>
           </div>
-
-          <div v-if="p.notes.length" class="section-title">Заметки</div>
-          <div v-for="(n, i) in p.notes" :key="i" class="card" style="white-space: pre-wrap; font-size: 16px; line-height: 1.55">{{ n }}</div>
         </div>
 
         <div class="pv-2">
@@ -151,6 +149,10 @@ function saved(newId?: string) {
         </div>
 
         <div class="pv-3">
+          <template v-if="p.notes.length">
+            <div class="section-title">Что известно</div>
+            <ClampNote v-for="(n, i) in p.notes" :key="i" :text="n" />
+          </template>
           <PersonPhotos :person-id="id" />
           <PersonNotes :person-id="id" />
 
