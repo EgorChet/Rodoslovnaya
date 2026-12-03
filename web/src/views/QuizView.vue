@@ -204,7 +204,7 @@ const QTEXT: Record<string, string> = {
           <h2 class="quiz-q">
             <template v-if="q.type === 'marriage'">Когда поженились {{ tree.name(person.id) }} и {{ partner ? tree.name(partner.id) : "" }}?</template>
             <template v-else-if="q.type === 'alive'">Жив(а) ли сейчас {{ tree.name(person.id) }}?</template>
-            <template v-else>{{ QTEXT[q.type] }} {{ q.type === "father" || q.type === "mother" ? tree.name(person.id) : "" }}?</template>
+            <template v-else>{{ QTEXT[q.type] }} {{ tree.name(person.id) }}?</template>
           </h2>
 
           <!-- by question type -->
