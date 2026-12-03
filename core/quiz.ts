@@ -75,3 +75,37 @@ export function buildQuestions(tree: Tree, rootId: string, today = new Date()): 
   const name = (q: Question) => tree.persons[q.personId]?.given ?? "";
   return out.sort((a, b) => a.dist - b.dist || WEIGHT[a.type] - WEIGHT[b.type] || name(a).localeCompare(name(b), "ru"));
 }
+
+/**
+ * Places worth suggesting for `personId`: where their relatives were born, lived or married, nearest relatives first
+ * (a person is most likely from the same part of the world as their family). Falls back to the whole tree's places.
+ */
+export function suggestPlaces(tree: Tree, personId: string, limit = 6): string[] {
+  const near = distances(tree, personId);
+  const score = new Map<string, number>();
+  const add = (place: string | undefined, d: number) => {
+    const t = place?.trim();
+    if (!t) return;
+    score.set(t, (score.get(t) ?? 0) + 1 / (1 + d));
+  };
+  for (const [id, d] of near) {
+    if (id === personId || d > 3) continue;
+    const p = tree.persons[id];
+    add(p.birth?.place, d);
+    add(p.death?.place, d + 1); // where they ended up counts a little less
+  }
+  for (const f of Object.values(tree.families)) {
+    const d = Math.min(near.get(f.husbandId ?? "") ?? 9, near.get(f.wifeId ?? "") ?? 9);
+    if (d <= 3) add(f.marriage?.place, d + 1);
+  }
+  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
+  if (ranked.length >= limit) return ranked.slice(0, limit);
+  // not enough close places: add the most common ones in the whole tree
+  const overall = new Map<string, number>();
+  for (const p of Object.values(tree.persons)) {
+    const t = p.birth?.place?.trim();
+    if (t) overall.set(t, (overall.get(t) ?? 0) + 1);
+  }
+  for (const [p] of [...overall.entries()].sort((a, b) => b[1] - a[1])) if (!ranked.includes(p)) ranked.push(p);
+  return ranked.slice(0, limit);
+}

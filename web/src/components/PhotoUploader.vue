@@ -120,7 +120,7 @@ function reset() {
 
 async function upload() {
   if (!items.value.length || busy.value) return;
-  const name = auth.isAdmin ? auth.actorName : author.value.trim() || (quick.value ? auth.actorName : "");
+  const name = auth.isAdmin ? auth.actorName : author.value.trim() || auth.actor || (quick.value ? auth.actorName : "");
   if (!name) {
     error.value = "Напишите, как вас зовут";
     return;
@@ -201,7 +201,7 @@ async function upload() {
       <AlbumPicker v-model="album" :extra="albums" />
       <label class="label">Кто на {{ many ? "этих фото (на всех сразу, можно оставить пустым)" : "фото (можно несколько)" }}</label>
       <PeopleTagger v-model="who" />
-      <template v-if="!auth.isAdmin">
+      <template v-if="!auth.isAdmin && !auth.actor">
         <label class="label">Ваше имя</label>
         <input v-model="author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
       </template>

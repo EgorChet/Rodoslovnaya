@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { placeIndex } from "@core/events";
-import { buildQuestions, type Question } from "@core/quiz";
+import { buildQuestions, suggestPlaces, type Question } from "@core/quiz";
 import Avatar from "@/components/Avatar.vue";
 import DateField from "@/components/DateField.vue";
 import Icon from "@/components/Icon.vue";
@@ -34,18 +33,11 @@ function saveSkip() {
 }
 const started = ref(false);
 try {
-  started.value = localStorage.getItem(SEEN_KEY) === "1" && (auth.isAdmin || Boolean(auth.actor));
+  started.value = localStorage.getItem(SEEN_KEY) === "1";
 } catch {
   /* ignore */
 }
-const author = ref(auth.actor);
-const introError = ref("");
 function begin() {
-  if (!auth.isAdmin && !author.value.trim()) {
-    introError.value = "Напишите, как вас зовут. Так в истории будет видно, кто добавил.";
-    return;
-  }
-  if (!auth.isAdmin) auth.setActor(author.value.trim());
   try {
     localStorage.setItem(SEEN_KEY, "1");
   } catch {
@@ -59,6 +51,10 @@ const queue = computed<Question[]>(() => (tree.tree && tree.rootId ? buildQuesti
 const q = computed(() => queue.value[0]);
 const closeLeft = computed(() => queue.value.filter((x) => x.dist <= 1).length);
 const answered = ref(0);
+const steps = ref(0); // answers and "don't know" together
+const checkpointAt = ref(0);
+const CHECKPOINT = 12;
+const showCheckpoint = computed(() => steps.value > 0 && steps.value % CHECKPOINT === 0 && checkpointAt.value !== steps.value);
 const person = computed(() => (q.value ? tree.person(q.value.personId) : undefined));
 const partner = computed(() => (q.value?.partnerId ? tree.person(q.value.partnerId) : undefined));
 
@@ -91,14 +87,8 @@ watch(
   { immediate: true },
 );
 
-const frequentPlaces = computed(() => {
-  if (!tree.tree) return [];
-  return [...placeIndex(tree.tree).entries()]
-    .map(([p, ids]) => [p, ids.size] as const)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([p]) => p);
-});
+/** Places taken from this person's own relatives first (Syktyvkar, not Paris, if their family is from Syktyvkar). */
+const frequentPlaces = computed(() => (tree.tree && q.value ? suggestPlaces(tree.tree, q.value.personId, 6) : []));
 
 const canSave = computed(() => {
   const t = q.value?.type;
@@ -121,6 +111,7 @@ async function save() {
     else if (cur.type === "marriage" && cur.partnerId) await tree.marriage(cur.personId, cur.partnerId, { date: date.value, divorced: tree.divorced(cur.personId, cur.partnerId) });
     else if (cur.type === "father" || cur.type === "mother") await tree.addRelative(cur.personId, cur.type, { given: given.value.trim(), surname: surname.value.trim() });
     answered.value++;
+    steps.value++;
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить. Попробуйте ещё раз.";
   } finally {
@@ -132,6 +123,7 @@ function dunno() {
   if (!q.value) return;
   skipped.value = [...skipped.value, q.value.key];
   saveSkip();
+  steps.value++;
 }
 async function isAlive(yes: boolean) {
   const cur = q.value;
@@ -144,6 +136,7 @@ async function isAlive(yes: boolean) {
   try {
     await tree.patch(cur.personId, { deceased: true });
     answered.value++;
+    steps.value++;
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить";
   } finally {
@@ -176,16 +169,17 @@ const QTEXT: Record<string, string> = {
         <p style="margin: 0 0 10px">Я буду задавать короткие вопросы о ваших родных, <b>сначала о самых близких</b>. Ответы сразу попадают в древо.</p>
         <p class="quiz-note" style="margin: 0">Не знаете или не уверены? <b>Нажмите «Не знаю, дальше»</b> и идите к следующему вопросу. Это нормально, угадывать не нужно.</p>
       </div>
-      <template v-if="!auth.isAdmin">
-        <label class="label">Ваше имя</label>
-        <input v-model="author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
-        <p v-if="introError" class="err">{{ introError }}</p>
-      </template>
       <button class="btn block" style="margin-top: 16px" @click="begin">Начать</button>
     </template>
 
     <template v-else-if="tree.tree">
-      <div v-if="q && person" :key="q.key">
+      <div v-if="showCheckpoint" class="card" style="text-align: center">
+        <h2 style="margin: 0 0 8px">Отлично! Уже {{ answered }} {{ plural(answered, "ответ", "ответа", "ответов") }}</h2>
+        <p style="margin: 0 0 14px; line-height: 1.5">Вопросы не кончаются, пока в древе есть пробелы, поэтому можно остановиться, когда захочется. Всё сохранено.</p>
+        <button class="btn block" @click="checkpointAt = steps">Продолжить</button>
+        <RouterLink :to="`/tree/${encodeURIComponent(tree.rootId ?? '')}`" class="btn ghost block" style="margin-top: 8px">Хватит на сегодня</RouterLink>
+      </div>
+      <div v-else-if="q && person" :key="q.key">
         <div class="quiz-progress">
           <span>{{ CIRCLE(q.dist) }}</span>
           <span v-if="closeLeft">Осталось у близких: {{ closeLeft }}</span>

@@ -253,3 +253,14 @@ test("quiz: closest relatives are asked first, answers remove questions", () => 
   // every key is unique
   assert.equal(new Set(qs.map((q) => q.key)).size, qs.length);
 });
+
+import { suggestPlaces } from "../quiz.js";
+test("quiz: place suggestions come from the person's own relatives first", () => {
+  const t = parseGedcom(SAMPLE, new Date("2026-01-01"));
+  const anna = Object.values(t.persons).find((p) => p.given === "Anna")!;
+  // far-away relative with a different place must rank below the close family's place
+  const boris = Object.values(t.persons).find((p) => p.given === "Boris")!;
+  boris.birth = { ...(boris.birth ?? {}), place: "Syktyvkar" };
+  const s = suggestPlaces(t, anna.id, 3);
+  assert.equal(s[0], "Syktyvkar");
+});

@@ -32,8 +32,15 @@ export const useTree = defineStore("tree", () => {
       return null;
     }
   }
+  /** Family members who chose themselves in the tree do not need to type their name again: it is their own. */
+  function syncActor() {
+    const auth = useAuth();
+    const me = meId.value ? tree.value?.persons[meId.value] : undefined;
+    if (!auth.isAdmin && !auth.actor && me) auth.setActor(displayName(me));
+  }
   function setMe(id: string | null) {
     meId.value = id;
+    queueMicrotask(syncActor);
     try {
       if (id) localStorage.setItem(ME_KEY, id);
       else localStorage.removeItem(ME_KEY);
@@ -56,6 +63,7 @@ export const useTree = defineStore("tree", () => {
         if (!row) throw new Error("Дерево ещё не загружено в базу.");
         tree.value = row.value;
         stamp.value = row.updatedAt;
+        syncActor();
       }
     } catch (e) {
       error.value = e instanceof Error ? e.message : "Не удалось загрузить дерево";

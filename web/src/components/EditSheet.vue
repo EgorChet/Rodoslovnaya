@@ -97,11 +97,11 @@ async function save() {
     return;
   }
   if (!auth.isAdmin) {
-    if (!form.author.trim()) {
+    if (!form.author.trim() && !auth.actor) {
       error.value = "Напишите, как вас зовут: имя попадёт в историю изменений";
       return;
     }
-    auth.setActor(form.author);
+    if (form.author.trim()) auth.setActor(form.author);
   }
   busy.value = true;
   error.value = "";
@@ -143,7 +143,7 @@ async function save() {
     <form ref="sheetEl" class="sheet" @submit.prevent="save">
       <div class="sheet-grab" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
       <h2>{{ title }}</h2>
-      <template v-if="!auth.isAdmin">
+      <template v-if="!auth.isAdmin && !auth.actor">
         <p class="sub" style="margin: 0 0 4px">Изменения сохраняются сразу и записываются в историю с вашим именем.</p>
         <label class="label">Ваше имя</label>
         <input v-model="form.author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
