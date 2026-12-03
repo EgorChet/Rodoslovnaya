@@ -380,3 +380,6 @@ input, textarea { caret-color: var(--accent); }
 .stat-row { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; margin: 2px 0; border-radius: 8px; overflow: hidden; }
 .stat-row > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); z-index: 0; border-radius: 8px; }
 .stat-row > span { position: relative; z-index: 1; }
+
+/* With a bigger text size the bottom menu grows too (half as much, so it stays compact). */
+.tabbar { zoom: calc(1 + (var(--ui-zoom, 1) - 1) * 0.5); }
