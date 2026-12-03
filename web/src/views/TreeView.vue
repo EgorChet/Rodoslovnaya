@@ -177,9 +177,9 @@ function go(id: string) {
     </template>
 
     <template v-else>
-      <PersonRow v-if="focusId" :id="focusId" relation />
       <p v-if="!descendants.length" class="sub" style="margin: 14px 4px">У этого человека нет потомков в дереве.</p>
-      <div v-for="d in descendants" :key="d.id" :style="{ paddingLeft: `${Math.min(d.depth, 4) * 14}px` }" style="margin-top: 8px">
+      <p v-else class="faint" style="margin: 0 4px 8px">Потомков в древе: {{ descendants.length }}. Вложенность показывает поколения.</p>
+      <div v-for="d in descendants" :key="d.id" class="desc" :class="{ nest: d.depth > 0 }" :style="{ marginLeft: `${Math.min(d.depth, 4) * 12}px` }">
         <PersonRow :id="d.id" />
       </div>
       <button v-if="!auth.demo && focusPerson" class="btn block" style="margin-top: 14px" @click="adding = { personId: focusPerson.id, mode: 'child' }"><Icon name="plus" :size="20" />Добавить ребёнка</button>
