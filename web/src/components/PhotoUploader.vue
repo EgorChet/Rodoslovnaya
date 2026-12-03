@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import AlbumPicker from "@/components/AlbumPicker.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
 import { addPhotoRow, uploadPhotoFile } from "@/shared/api";
@@ -29,6 +29,19 @@ const error = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
 const many = computed(() => items.value.length > 1);
+const quick = ref(false); // several photos chosen at once: upload straight away, no questions
+
+/** Add files; when several come in at once, start uploading right away. */
+async function take(files: File[]) {
+  const before = items.value.length;
+  add(files);
+  if (before === 0 && items.value.length > 1) {
+    quick.value = true;
+    await nextTick();
+    await upload();
+    quick.value = false;
+  }
+}
 
 const IMG = /\.(heic|heif|jpe?g|png|webp|gif|bmp)$/i;
 function add(files: File[]) {
@@ -42,7 +55,7 @@ function add(files: File[]) {
 }
 function choose(e: Event) {
   const input = e.target as HTMLInputElement;
-  add([...(input.files ?? [])]);
+  void take([...(input.files ?? [])]);
   input.value = "";
 }
 function removeItem(i: number) {
@@ -66,7 +79,7 @@ function onPaste(e: ClipboardEvent) {
     return;
   }
   e.preventDefault();
-  add(files.map((f, i) => (f.name ? f : new File([f], `вставлено-${Date.now()}-${i}.png`, { type: f.type }))));
+  void take(files.map((f, i) => (f.name ? f : new File([f], `вставлено-${Date.now()}-${i}.png`, { type: f.type }))));
 }
 async function pasteButton() {
   error.value = "";
@@ -77,7 +90,7 @@ async function pasteButton() {
       if (type) found.push(new File([await it.getType(type)], `вставлено-${Date.now()}-${found.length}.${type.split("/")[1]}`, { type }));
     }
     if (!found.length) error.value = "В буфере обмена нет картинки. Скопируйте фото и нажмите ещё раз.";
-    else add(found);
+    else void take(found);
   } catch {
     error.value = "Не удалось прочитать буфер. Нажмите ⌘V (на Windows Ctrl+V), когда открыт этот раздел.";
   }
@@ -90,7 +103,7 @@ function clearZone(e: Event) {
 }
 function drop(e: DragEvent) {
   dragging.value = false;
-  add([...(e.dataTransfer?.files ?? [])]);
+  void take([...(e.dataTransfer?.files ?? [])]);
 }
 
 function reset() {
@@ -107,7 +120,7 @@ function reset() {
 
 async function upload() {
   if (!items.value.length || busy.value) return;
-  const name = auth.isAdmin ? auth.actorName : author.value.trim();
+  const name = auth.isAdmin ? auth.actorName : author.value.trim() || (quick.value ? auth.actorName : "");
   if (!name) {
     error.value = "Напишите, как вас зовут";
     return;
@@ -162,12 +175,12 @@ async function upload() {
       <div class="paste-zone" contenteditable="true" data-paste-zone role="textbox" aria-label="Место для вставки фото" inputmode="none" @input="clearZone">
         Нажмите сюда и вставьте фото<br /><small>На телефоне: нажмите и удерживайте, затем «Вставить». На компьютере: ⌘V или Ctrl+V.</small>
       </div>
-      <p class="faint" style="margin: 8px 4px 0">Можно выбрать сразу много фото, перетащить их сюда или вставить (⌘V / Ctrl+V). Кто на фото, отметите потом.</p>
+      <p class="faint" style="margin: 8px 4px 0">Можно выбрать сразу много фото, перетащить их сюда или вставить (⌘V / Ctrl+V). Несколько фото загрузятся сразу, без вопросов. Кто на них, отметите потом.</p>
       <p v-if="error" class="err">{{ error }}</p>
     </template>
 
     <div v-else class="card">
-      <div class="thumbs">
+      <div class="thumbs" :class="{ small: quick }">
         <div v-for="(it, i) in items" :key="it.url" class="thumb">
           <img :src="it.url" alt="" />
           <button v-if="!busy" class="thumb-x" :aria-label="`Убрать фото ${i + 1}`" @click="removeItem(i)">✕</button>
@@ -175,8 +188,9 @@ async function upload() {
         <button v-if="!busy" class="thumb add" aria-label="Добавить ещё" @click="fileInput?.click()">+</button>
       </div>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="choose" />
-      <div class="faint" style="margin-top: 6px">Выбрано фото: {{ items.length }}</div>
+      <div class="faint" style="margin-top: 6px">{{ quick ? "Загружаем сразу, подождите…" : `Выбрано фото: ${items.length}` }}</div>
 
+      <template v-if="!quick">
       <label v-if="!many" class="label">Подпись (что на фото)</label>
       <input v-if="!many" v-model="caption" class="input" maxlength="300" autocomplete="off" placeholder="Например: Митрофан с детьми" />
       <label class="label">Год (если знаете)</label>
@@ -191,11 +205,12 @@ async function upload() {
         <label class="label">Ваше имя</label>
         <input v-model="author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
       </template>
+      </template>
       <p v-if="error" class="err">{{ error }}</p>
       <div v-if="busy" class="bar" role="progressbar" :aria-valuenow="progress" :aria-valuemax="items.length">
         <div :style="{ width: (progress / items.length) * 100 + '%' }"></div>
       </div>
-      <div style="display: flex; gap: 8px; margin-top: 12px">
+      <div v-if="!quick" style="display: flex; gap: 8px; margin-top: 12px">
         <button class="btn ghost" style="flex: 1" :disabled="busy" @click="reset">Отмена</button>
         <button class="btn" style="flex: 2" :disabled="busy" @click="upload">{{ busy ? `Загружаем ${progress + 1} из ${items.length}…` : items.length > 1 ? `Загрузить ${items.length} фото` : "Загрузить" }}</button>
       </div>
@@ -204,6 +219,7 @@ async function upload() {
 </template>
 
 <style scoped>
+.thumbs.small { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
 .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-alt); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
