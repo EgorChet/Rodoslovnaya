@@ -163,6 +163,19 @@ function wheel(e: WheelEvent) {
 }
 watch(index, () => setZoom(1));
 
+/** Who is probably on this photo: people from the photo before it, then the people most often marked in the same album. */
+const suggest = computed(() => {
+  const c = cur.value;
+  if (!c) return [];
+  const out: string[] = [];
+  const push = (ids: string[]) => ids.forEach((id) => !out.includes(id) && out.push(id));
+  push(props.photos[index.value - 1]?.person_ids ?? []);
+  push(props.photos[index.value + 1]?.person_ids ?? []);
+  const count = new Map<string, number>();
+  for (const p of props.photos) if (p.id !== c.id && p.album === c.album) for (const id of p.person_ids) count.set(id, (count.get(id) ?? 0) + 1);
+  push([...count.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id));
+  return out;
+});
 const canDelete = computed(() => !!cur.value && (auth.isAdmin || cur.value.author === auth.actorName));
 async function remove() {
   const p = cur.value;
@@ -219,7 +232,7 @@ watch(
       <div class="viewer-info">
         <div v-if="cur.caption" style="font-size: 17px; color: #fff">{{ cur.caption }}</div>
         <div class="faint" style="color: #cfc8ba">{{ [cur.year, cur.place, cur.album, cur.author].filter(Boolean).join(" · ") }}</div>
-        <PhotoWho :photo="cur" :albums="albums" @changed="(c) => emit('changed', cur!, c)" />
+        <PhotoWho :photo="cur" :albums="albums" :suggest="suggest" @changed="(c) => emit('changed', cur!, c)" />
         <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap">
           <button v-if="canProfile" class="btn" style="flex: 1 1 160px" @click="emit('profile', cur)"><Icon name="camera" :size="18" />Сделать фото профиля</button>
           <button v-if="canDelete" class="btn danger" style="flex: 1 1 120px" :disabled="busy" @click="remove">Удалить фото</button>

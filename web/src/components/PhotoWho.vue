@@ -8,7 +8,7 @@ import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
 /** Under an open photo: who is on it, and an editor for caption, year, place, folder and people. */
-const props = defineProps<{ photo: PhotoRow; albums?: string[] }>();
+const props = defineProps<{ photo: PhotoRow; albums?: string[]; suggest?: string[] }>();
 const emit = defineEmits<{ changed: [Partial<PhotoRow>] }>();
 const auth = useAuth();
 const tree = useTree();
@@ -66,7 +66,7 @@ async function save() {
       <label class="label">Папка (альбом)</label>
       <AlbumPicker v-model="album" :extra="albums" />
       <label class="label">Кто на фото</label>
-      <PeopleTagger v-model="ids" />
+      <PeopleTagger v-model="ids" :suggest="suggest" />
       <p v-if="error" class="err">{{ error }}</p>
       <div style="display: flex; gap: 8px; margin-top: 10px">
         <button class="btn ghost" style="flex: 1" :disabled="busy" @click="editing = false">Отмена</button>
