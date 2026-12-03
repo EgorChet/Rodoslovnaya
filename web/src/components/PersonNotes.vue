@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import { askConfirm } from "@/shared/confirm";
 import { addNote, hideNote, listNotes, type NoteRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
 
@@ -45,6 +46,7 @@ async function add() {
   }
 }
 async function hide(n: NoteRow) {
+  if (!(await askConfirm("Удалить эту запись?", "Её увидят пропавшей все, кто открывает приложение."))) return;
   try {
     await hideNote(await auth.accessToken(), n.id);
     notes.value = notes.value.filter((x) => x.id !== n.id);

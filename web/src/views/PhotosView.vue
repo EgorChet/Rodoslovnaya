@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import PhotoWho from "@/components/PhotoWho.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
+import { askConfirm } from "@/shared/confirm";
 import { hidePhoto, listAllPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -49,7 +50,9 @@ async function show(p: PhotoRow) {
     /* keep the small one */
   }
 }
+const canDelete = (p: PhotoRow) => auth.isAdmin || p.author === auth.actorName;
 async function hide(p: PhotoRow) {
+  if (!(await askConfirm("Удалить это фото?", "Оно пропадёт у всех. Вернуть сможет только администратор."))) return;
   try {
     await hidePhoto(await auth.accessToken(), p.id);
     open.value = null;
@@ -93,7 +96,7 @@ async function hide(p: PhotoRow) {
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>
-            <button v-if="auth.isAdmin" class="btn danger" style="flex: 1" @click="hide(open)">Скрыть</button>
+            <button v-if="canDelete(open)" class="btn danger" style="flex: 1" @click="hide(open)">Удалить фото</button>
           </div>
         </div>
       </div>

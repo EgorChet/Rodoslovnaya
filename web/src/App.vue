@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+import ConfirmHost from "@/components/ConfirmHost.vue";
 import Icon from "@/components/Icon.vue";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -44,6 +45,7 @@ watch(
     <button class="btn block" @click="hardReload">Обновить</button>
   </main>
   <div v-else :class="{ 'with-side': showTabs }"><RouterView /></div>
+  <ConfirmHost />
   <div v-if="showTabs" class="tabbar">
     <nav aria-label="Разделы">
       <RouterLink to="/"><Icon name="home" /><span>Главная</span></RouterLink>

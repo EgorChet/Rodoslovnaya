@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from "vue";
 import Icon from "@/components/Icon.vue";
 import { listPhotos, photoUrl, uploadPhotoFile, type PhotoRow } from "@/shared/api";
+import { askConfirm } from "@/shared/confirm";
 import { shrink } from "@/shared/image";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -174,6 +175,7 @@ async function save() {
   }
 }
 async function removeAvatar() {
+  if (!(await askConfirm("Убрать фото профиля?", "Останется кружок с инициалами. Само фото в разделе «Фото» не пропадёт.", "Да, убрать"))) return;
   busy.value = true;
   try {
     await tree.patch(props.personId, { avatar: "" });

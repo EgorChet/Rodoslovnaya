@@ -4,6 +4,7 @@ import AvatarEditor from "@/components/AvatarEditor.vue";
 import Icon from "@/components/Icon.vue";
 import PhotoWho from "@/components/PhotoWho.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
+import { askConfirm } from "@/shared/confirm";
 import { hidePhoto, listPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -60,7 +61,7 @@ function whoChanged(p: PhotoRow, c: Partial<PhotoRow>) {
 }
 const canDelete = (p: PhotoRow) => auth.isAdmin || p.author === auth.actorName;
 async function hide(p: PhotoRow) {
-  if (!window.confirm("Удалить это фото?")) return;
+  if (!(await askConfirm("Удалить это фото?", "Оно пропадёт у всех. Вернуть сможет только администратор."))) return;
   try {
     await hidePhoto(await auth.accessToken(), p.id);
     open.value = null;
