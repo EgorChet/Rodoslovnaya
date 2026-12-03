@@ -126,11 +126,6 @@ function label(u: (typeof upcoming.value)[number]): string {
           <RouterLink to="/timeline" class="btn ghost"><Icon name="clock" :size="20" />Лента</RouterLink>
         </div>
 
-        </div>
-        <div class="home-col">
-        <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
-        <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
-
         <template v-if="gaps.length && !auth.demo">
           <div class="section-title">Помогите дополнить</div>
           <PersonRow v-for="g in gaps" :id="g.id" :key="g.id" :extra="g.what" />
@@ -144,6 +139,11 @@ function label(u: (typeof upcoming.value)[number]): string {
           </RouterLink>
           <RouterLink to="/history" class="link-back" style="margin-left: 4px">Вся история изменений</RouterLink>
         </template>
+        </div>
+        <div class="home-col">
+        <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
+        <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
+
         </div>
         </div>
       </template>
