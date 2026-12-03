@@ -98,6 +98,7 @@ async function checkForUpdate() {
     /* offline or no version file: stay as we are */
   }
 }
+(window as unknown as { __checkForUpdate: () => Promise<void> }).__checkForUpdate = checkForUpdate;
 void checkForUpdate();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void checkForUpdate();

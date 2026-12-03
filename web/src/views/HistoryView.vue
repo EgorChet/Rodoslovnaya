@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { askConfirm } from "@/shared/confirm";
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import { listHistory, type HistoryRow } from "@/shared/api";
@@ -27,6 +27,8 @@ async function load() {
   }
 }
 onMounted(load);
+onMounted(() => window.addEventListener("rodoslovnaya:refresh", load));
+onBeforeUnmount(() => window.removeEventListener("rodoslovnaya:refresh", load));
 
 async function revert(r: HistoryRow) {
   if (!(await askConfirm("Отменить эту правку?", r.summary, "Да, отменить"))) return;

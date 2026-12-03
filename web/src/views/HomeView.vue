@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { ancestorDepth, upcomingDates } from "@core/events";
 import { buildQuestions } from "@core/quiz";
@@ -33,14 +33,17 @@ function closeHint() {
 }
 
 const recent = ref<HistoryRow[]>([]);
-onMounted(async () => {
+async function loadRecent() {
   if (auth.demo) return;
   try {
     recent.value = (await listHistory(await auth.accessToken(), 6)).filter((h) => !h.reverted).slice(0, 4);
   } catch {
     recent.value = [];
   }
-});
+}
+onMounted(loadRecent);
+onMounted(() => window.addEventListener("rodoslovnaya:refresh", loadRecent));
+onBeforeUnmount(() => window.removeEventListener("rodoslovnaya:refresh", loadRecent));
 function when(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import ConfirmHost from "@/components/ConfirmHost.vue";
+import PullRefresh from "@/components/PullRefresh.vue";
 import Icon from "@/components/Icon.vue";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -51,6 +52,7 @@ watch(
   </main>
   <div v-else :class="{ 'with-side': showTabs }"><RouterView /></div>
   <ConfirmHost />
+  <PullRefresh v-if="auth.signedIn" />
   <div v-if="showTabs" class="tabbar">
     <nav aria-label="Разделы">
       <RouterLink to="/"><Icon name="home" /><span>Главная</span></RouterLink>

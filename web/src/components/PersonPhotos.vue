@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
 import Icon from "@/components/Icon.vue";
 import PhotoViewer from "@/components/PhotoViewer.vue";
@@ -36,6 +36,8 @@ async function load() {
   }
 }
 onMounted(load);
+onMounted(() => window.addEventListener("rodoslovnaya:refresh", load));
+onBeforeUnmount(() => window.removeEventListener("rodoslovnaya:refresh", load));
 watch(() => props.personId, () => {
   photos.value = [];
   void load();

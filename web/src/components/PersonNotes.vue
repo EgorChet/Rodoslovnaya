@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { askConfirm } from "@/shared/confirm";
 import { addNote, hideNote, listNotes, type NoteRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
@@ -22,6 +22,8 @@ async function load() {
   }
 }
 onMounted(load);
+onMounted(() => window.addEventListener("rodoslovnaya:refresh", load));
+onBeforeUnmount(() => window.removeEventListener("rodoslovnaya:refresh", load));
 watch(() => props.personId, load);
 
 async function add() {
