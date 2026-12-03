@@ -162,5 +162,9 @@ export async function setPhotoPeople(token: string, id: string, ids: string[]): 
 export async function hidePhoto(token: string, id: string): Promise<void> {
   await call<void>(`/rest/v1/rodoslovnaya_photos?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hidden: true }) }, token);
 }
+export async function listAlbumNames(token: string): Promise<string[]> {
+  const rows = await call<{ album: string }[]>("/rest/v1/rodoslovnaya_photos?hidden=eq.false&select=album&limit=2000", { method: "GET" }, token);
+  return [...new Set(rows.map((r) => r.album).filter(Boolean))];
+}
 export const listAllPhotos = (token: string) =>
   call<PhotoRow[]>("/rest/v1/rodoslovnaya_photos?hidden=eq.false&order=created_at.desc&limit=1000&select=*", { method: "GET" }, token);

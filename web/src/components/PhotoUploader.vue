@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import AlbumPicker from "@/components/AlbumPicker.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
 import { addPhotoRow, uploadPhotoFile } from "@/shared/api";
 import { shrink } from "@/shared/image";
@@ -92,8 +93,7 @@ async function upload() {
       <label class="label">Место (где снято)</label>
       <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
       <label class="label">Альбом (папка)</label>
-      <input v-model="album" class="input" maxlength="60" list="album-list" autocomplete="off" placeholder="Например: Свадьбы, Ладыжино" />
-      <datalist id="album-list"><option v-for="a in albums ?? []" :key="a" :value="a" /></datalist>
+      <AlbumPicker v-model="album" :extra="albums" />
       <label class="label">Кто на фото (можно несколько)</label>
       <PeopleTagger v-model="who" />
       <template v-if="!auth.isAdmin">

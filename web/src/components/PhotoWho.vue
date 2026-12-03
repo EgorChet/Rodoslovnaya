@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink } from "vue-router";
+import AlbumPicker from "@/components/AlbumPicker.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
 import { updatePhoto, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
@@ -63,8 +64,7 @@ async function save() {
       <label class="label">Место (где снято)</label>
       <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
       <label class="label">Папка (альбом)</label>
-      <input v-model="album" class="input" maxlength="60" list="edit-album-list" autocomplete="off" placeholder="Без папки" />
-      <datalist id="edit-album-list"><option v-for="a in albums ?? []" :key="a" :value="a" /></datalist>
+      <AlbumPicker v-model="album" :extra="albums" />
       <label class="label">Кто на фото</label>
       <PeopleTagger v-model="ids" />
       <p v-if="error" class="err">{{ error }}</p>
