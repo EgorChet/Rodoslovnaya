@@ -37,9 +37,24 @@ watch(
 );
 const src = computed(() => (cur.value ? urls.value[cur.value.id] ?? urls.value[cur.value.id + "t"] ?? "" : ""));
 
+const urlOf = (p: PhotoRow | undefined) => (p ? urls.value[p.id] ?? urls.value[p.id + "t"] ?? "" : "");
+const prev = computed(() => props.photos[index.value - 1]);
+const next = computed(() => props.photos[index.value + 1]);
+
+// the strip of three slides follows the finger, then glides to the neighbour
+const dragX = ref(0);
+const settling = ref(false);
 function go(d: number) {
   const n = index.value + d;
-  if (n >= 0 && n < props.photos.length) index.value = n;
+  if (n < 0 || n >= props.photos.length || settling.value) return;
+  const w = stage.value?.clientWidth ?? 360;
+  settling.value = true;
+  dragX.value = -d * w;
+  setTimeout(() => {
+    settling.value = false; // switch off the glide, then swap the slides without a visible jump
+    index.value = n;
+    dragX.value = 0;
+  }, 260);
 }
 function key(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === "INPUT") return;
@@ -98,6 +113,11 @@ function move(e: PointerEvent) {
     tx.value += e.clientX - prev.x;
     ty.value += e.clientY - prev.y;
     clamp();
+  } else if (pointers.size === 1 && zoom.value === 1 && !settling.value) {
+    let dx = e.clientX - start.x;
+    const edge = (dx > 0 && index.value === 0) || (dx < 0 && index.value === props.photos.length - 1);
+    if (edge) dx *= 0.3; // a little resistance at the first and last photo
+    if (Math.abs(dx) > 6) dragX.value = dx;
   }
   moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -113,8 +133,16 @@ function up(e: PointerEvent) {
   pinchDist = 0;
   if (!wasSingle) return;
   const dx = e.clientX - start.x;
-  if (zoom.value === 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - start.y) * 1.5) {
-    go(dx < 0 ? 1 : -1);
+  if (zoom.value === 1 && dragX.value !== 0) {
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - start.t) > 0.5;
+    const w = stage.value?.clientWidth ?? 360;
+    if ((Math.abs(dx) > w * 0.25 || (fast && Math.abs(dx) > 30)) && Math.abs(dx) > Math.abs(e.clientY - start.y)) {
+      go(dx < 0 ? 1 : -1);
+    } else {
+      settling.value = true;
+      dragX.value = 0;
+      setTimeout(() => (settling.value = false), 260);
+    }
     return;
   }
   if (moved < 10 && Date.now() - start.t < 300) {
@@ -168,8 +196,14 @@ watch(
       </div>
 
       <div ref="stage" class="viewer-stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel" @dblclick.prevent>
-        <img v-if="src" :src="src" :alt="cur.caption" draggable="false" :style="{ transform: `translate(${tx}px, ${ty}px) scale(${zoom})` }" />
-        <span v-else class="photo-wait" style="width: 100%; height: 100%"></span>
+        <div class="strip" :class="{ settling }" :style="{ transform: `translateX(${dragX}px)` }">
+          <div v-if="prev" class="slide" style="left: -100%"><img v-if="urlOf(prev)" :src="urlOf(prev)" alt="" draggable="false" /></div>
+          <div class="slide" style="left: 0">
+            <img v-if="src" :src="src" :alt="cur.caption" draggable="false" :style="{ transform: `translate(${tx}px, ${ty}px) scale(${zoom})` }" />
+            <span v-else class="photo-wait" style="width: 100%; height: 100%"></span>
+          </div>
+          <div v-if="next" class="slide" style="left: 100%"><img v-if="urlOf(next)" :src="urlOf(next)" alt="" draggable="false" /></div>
+        </div>
         <div class="viewer-zoom" @pointerdown.stop @pointerup.stop>
           <button aria-label="Приблизить" :disabled="zoom >= MAX" @click.stop="setZoom(zoom * 1.6)">＋</button>
           <button aria-label="Отдалить" :disabled="zoom <= 1" @click.stop="setZoom(zoom / 1.6)">－</button>
@@ -197,7 +231,10 @@ watch(
 .viewer-count { font-weight: 600; }
 .viewer-x { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
 .viewer-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; display: grid; place-items: center; touch-action: none; user-select: none; }
-.viewer-stage img { transform-origin: center; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.strip { position: absolute; inset: 0; will-change: transform; }
+.strip.settling { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.slide { position: absolute; top: 0; width: 100%; height: 100%; }
+.slide img { transform-origin: center; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .viewer-zoom { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 .viewer-zoom button { width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 22px; border: 1px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; }
 .viewer-zoom button:disabled { opacity: 0.35; }
