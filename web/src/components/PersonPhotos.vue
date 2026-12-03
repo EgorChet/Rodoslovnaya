@@ -51,9 +51,9 @@ async function show(p: PhotoRow) {
     /* keep the small one */
   }
 }
-function whoChanged(p: PhotoRow, ids: string[]) {
-  p.person_ids = ids;
-  if (!ids.includes(props.personId)) {
+function whoChanged(p: PhotoRow, c: Partial<PhotoRow>) {
+  Object.assign(p, c);
+  if (!p.person_ids.includes(props.personId)) {
     photos.value = photos.value.filter((x) => x.id !== p.id);
     open.value = null;
   }
@@ -91,8 +91,8 @@ async function hide(p: PhotoRow) {
           <img :src="openUrl" :alt="open.caption" />
           <div class="lightbox-cap">
             <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
-            <div class="faint">{{ [open.year, open.author].filter(Boolean).join(" · ") }}</div>
-            <PhotoWho :photo="open" @changed="(ids) => whoChanged(open!, ids)" />
+            <div class="faint">{{ [open.year, open.place, open.album, open.author].filter(Boolean).join(" · ") }}</div>
+            <PhotoWho :photo="open" @changed="(c) => whoChanged(open!, c)" />
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>

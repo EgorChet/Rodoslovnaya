@@ -88,8 +88,8 @@ async function hide(p: PhotoRow) {
           <img :src="openUrl" :alt="open.caption" />
           <div class="lightbox-cap">
             <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
-            <div class="faint">{{ [open.year, open.album, open.author].filter(Boolean).join(" · ") }}</div>
-            <PhotoWho :photo="open" @changed="(ids) => (open!.person_ids = ids)" />
+            <div class="faint">{{ [open.year, open.place, open.album, open.author].filter(Boolean).join(" · ") }}</div>
+            <PhotoWho :photo="open" :albums="albumNames" @changed="(c) => Object.assign(open!, c)" />
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>

@@ -119,7 +119,7 @@ export async function hideNote(token: string, id: string): Promise<void> {
 }
 
 // ---------- photos (private storage bucket + a table with captions) ----------
-export type PhotoRow = { id: string; person_id: string | null; person_ids: string[]; album: string; path: string; thumb_path: string; caption: string; year: string; author: string; created_at: string };
+export type PhotoRow = { id: string; person_id: string | null; person_ids: string[]; place: string; album: string; path: string; thumb_path: string; caption: string; year: string; author: string; created_at: string };
 
 export async function uploadPhotoFile(token: string, path: string, blob: Blob): Promise<void> {
   if (!configured) throw new ApiError(0, "Сервер ещё не настроен.");
@@ -148,11 +148,14 @@ export async function photoUrl(token: string, path: string): Promise<string> {
   return url;
 }
 
-export async function addPhotoRow(token: string, row: Pick<PhotoRow, "person_id" | "person_ids" | "album" | "path" | "thumb_path" | "caption" | "year" | "author">): Promise<void> {
+export async function addPhotoRow(token: string, row: Pick<PhotoRow, "person_id" | "person_ids" | "place" | "album" | "path" | "thumb_path" | "caption" | "year" | "author">): Promise<void> {
   await call<void>("/rest/v1/rodoslovnaya_photos", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }, token);
 }
 export const listPhotos = (token: string, personId: string) =>
   call<PhotoRow[]>(`/rest/v1/rodoslovnaya_photos?person_id=eq.${encodeURIComponent(personId)}&hidden=eq.false&order=created_at.asc&select=*`, { method: "GET" }, token);
+export async function updatePhoto(token: string, id: string, p: { caption: string; year: string; place: string; album: string; person_ids: string[] }): Promise<void> {
+  await call<void>(`/rest/v1/rodoslovnaya_photos?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ...p, person_id: p.person_ids[0] ?? null }) }, token);
+}
 export async function setPhotoPeople(token: string, id: string, ids: string[]): Promise<void> {
   await call<void>(`/rest/v1/rodoslovnaya_photos?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ person_ids: ids, person_id: ids[0] ?? null }) }, token);
 }

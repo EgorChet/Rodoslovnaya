@@ -109,3 +109,4 @@ revoke all on rodoslovnaya_photos from anon;
 -- Photos can show several people: the list of everyone on the photo (person_id stays as the first one).
 alter table rodoslovnaya_photos add column if not exists person_ids text[] not null default '{}';
 update rodoslovnaya_photos set person_ids = array[person_id] where person_id is not null and person_ids = '{}';
+alter table rodoslovnaya_photos add column if not exists place text not null default '';

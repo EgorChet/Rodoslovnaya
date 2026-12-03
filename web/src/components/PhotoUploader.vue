@@ -17,6 +17,7 @@ const picked = ref<File | null>(null);
 const previewUrl = ref("");
 const caption = ref("");
 const year = ref("");
+const place = ref("");
 const album = ref(props.album ?? "");
 const author = ref(auth.actor);
 const who = ref<string[]>(props.personId ? [props.personId] : []);
@@ -43,6 +44,7 @@ function cancel() {
   previewUrl.value = "";
   caption.value = "";
   year.value = "";
+  place.value = "";
   error.value = "";
   who.value = props.personId ? [props.personId] : [];
 }
@@ -63,7 +65,7 @@ async function upload() {
     await uploadPhotoFile(token, `${base}-f.jpg`, full);
     await uploadPhotoFile(token, `${base}-t.jpg`, thumb);
     if (!auth.isAdmin) auth.setActor(name);
-    await addPhotoRow(token, { person_id: who.value[0] ?? null, person_ids: who.value, album: album.value.trim(), path: `${base}-f.jpg`, thumb_path: `${base}-t.jpg`, caption: caption.value.trim(), year: year.value.trim(), author: name });
+    await addPhotoRow(token, { person_id: who.value[0] ?? null, person_ids: who.value, album: album.value.trim(), path: `${base}-f.jpg`, thumb_path: `${base}-t.jpg`, caption: caption.value.trim(), year: year.value.trim(), place: place.value.trim(), author: name });
     cancel();
     emit("done");
   } catch (e) {
@@ -87,6 +89,8 @@ async function upload() {
       <input v-model="caption" class="input" maxlength="300" autocomplete="off" placeholder="Например: Митрофан с детьми" />
       <label class="label">Год (если знаете)</label>
       <input v-model="year" class="input" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="1915" />
+      <label class="label">Место (где снято)</label>
+      <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
       <label class="label">Альбом (папка)</label>
       <input v-model="album" class="input" maxlength="60" list="album-list" autocomplete="off" placeholder="Например: Свадьбы, Ладыжино" />
       <datalist id="album-list"><option v-for="a in albums ?? []" :key="a" :value="a" /></datalist>
