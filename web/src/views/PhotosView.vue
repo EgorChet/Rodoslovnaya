@@ -67,7 +67,7 @@ const untagged = computed(() => photos.value.filter((p) => !p.person_ids.length)
 const shown = computed(() => (album.value === null ? photos.value : album.value === UNTAGGED ? untagged.value : photos.value.filter((p) => p.album === album.value)));
 const message = ref("");
 function uploaded(n: number) {
-  message.value = n > 1 ? `Загружено фото: ${n}. Теперь отметьте, кто на них: откройте любое и нажмите «Изменить…».` : "Фото загружено.";
+  message.value = n > 1 ? `Загружено фото: ${n}.` : "Фото загружено.";
   void load();
 }
 
@@ -82,7 +82,7 @@ function show(p: PhotoRow) {
     <p v-if="auth.demo" class="sub pad">В демо фото не загружаются. Войдите по паролю семьи.</p>
     <template v-else>
       <PhotoUploader :albums="albumNames" :album="album && album !== UNTAGGED ? album : ''" @done="uploaded" />
-      <div v-if="message" class="card" style="margin-top: 10px"><b>{{ message }}</b><button v-if="untagged.length" class="mini-btn" style="margin-left: 8px" @click="(album = UNTAGGED), (view = 'all'), (message = '')">Показать без отметок</button></div>
+      <div v-if="message" class="card" style="margin-top: 10px"><b>{{ message }}</b><button v-if="untagged.length" class="mini-btn" style="margin-left: 8px" @click="(album = UNTAGGED), (view = 'all'), (message = '')">Разложить по альбомам, если хотите</button></div>
 
       <div class="seg" style="margin-top: 12px">
         <button :class="{ on: view === 'all' }" @click="view = 'all'">Все фото</button>
@@ -92,10 +92,10 @@ function show(p: PhotoRow) {
       <template v-if="view === 'albums'">
         <input v-if="tiles.length > 6 || albumQuery" v-model="albumQuery" class="input" type="search" placeholder="Найти альбом" autocomplete="off" />
         <div class="album-grid">
-          <button v-if="untagged.length && !albumQuery" class="album-tile attn" @click="openAlbum(UNTAGGED)">
-            <span class="album-cover attn"><Icon name="user" :size="34" /></span>
+          <button v-if="untagged.length && !albumQuery" class="album-tile" @click="openAlbum(UNTAGGED)">
+            <span class="album-cover"><img v-if="thumbs[untagged[0].id]" :src="thumbs[untagged[0].id]" alt="" /></span>
             <span class="album-name">Без отметок</span>
-            <span class="album-n">{{ untagged.length }} {{ plural(untagged.length, "фото", "фото", "фото") }}, отметьте людей</span>
+            <span class="album-n">{{ untagged.length }} {{ plural(untagged.length, "фото", "фото", "фото") }}</span>
           </button>
           <button v-for="t in tiles" :key="t.name" class="album-tile" @click="openAlbum(t.name)">
             <span class="album-cover"><img v-if="thumbs[t.cover.id]" :src="thumbs[t.cover.id]" alt="" /></span>
@@ -110,11 +110,6 @@ function show(p: PhotoRow) {
         <button v-if="album !== null" class="filter-bar" @click="album = null">
           <span>{{ album === UNTAGGED ? "Показаны фото без отметок" : `Альбом: ${albumTitle}` }}</span>
           <span class="filter-x"><Icon name="close" :size="16" />Все фото</span>
-        </button>
-        <button v-else-if="untagged.length" class="card nudge" @click="album = UNTAGGED">
-          <Icon name="user" :size="22" />
-          <span><b>{{ untagged.length }} {{ plural(untagged.length, "фото", "фото", "фото") }} без отметок</b><br /><span class="faint">Откройте и отметьте, кто на них</span></span>
-          <span class="chev"><Icon name="chevron" :size="18" /></span>
         </button>
 
         <p v-if="loading" class="sub pad">Загружаем…</p>
