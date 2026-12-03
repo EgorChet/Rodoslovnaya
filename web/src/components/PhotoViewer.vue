@@ -15,6 +15,7 @@ const index = ref(Math.max(0, props.photos.findIndex((p) => p.id === props.start
 const cur = computed(() => props.photos[index.value]);
 const urls = ref<Record<string, string>>({});
 const busy = ref(false);
+const editing = ref(false);
 
 async function ensure(p: PhotoRow | undefined, small = false) {
   if (!p || urls.value[p.id + (small ? "t" : "")]) return;
@@ -161,7 +162,10 @@ function wheel(e: WheelEvent) {
   e.preventDefault();
   setZoom(zoom.value * (e.deltaY < 0 ? 1.15 : 0.87));
 }
-watch(index, () => setZoom(1));
+watch(index, () => {
+  setZoom(1);
+  editing.value = false;
+});
 
 /** Who is probably on this photo: people from the photo before it, then the people most often marked in the same album. */
 const suggest = computed(() => {
@@ -206,10 +210,11 @@ watch(
 
 <template>
   <Transition name="sheet" appear>
-    <div v-if="cur" class="viewer" role="dialog" aria-modal="true">
+    <div v-if="cur" class="viewer" :class="{ editing }" role="dialog" aria-modal="true">
       <div class="viewer-top">
+        <button class="viewer-x" aria-label="Закрыть" @click="emit('close')"><Icon name="close" :size="22" /></button>
         <span class="viewer-count">{{ index + 1 }} из {{ photos.length }}</span>
-        <button class="viewer-x" aria-label="Закрыть" @click="emit('close')"><span aria-hidden="true">✕</span><span>Закрыть</span></button>
+        <span style="width: 44px"></span>
       </div>
 
       <div ref="stage" class="viewer-stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel" @dblclick.prevent>
@@ -232,11 +237,12 @@ watch(
       <div class="viewer-info">
         <div v-if="cur.caption" style="font-size: 17px; color: #fff">{{ cur.caption }}</div>
         <div class="faint" style="color: #cfc8ba">{{ [cur.year, cur.place, cur.album, cur.author].filter(Boolean).join(" · ") }}</div>
-        <PhotoWho :photo="cur" :albums="albums" :suggest="suggest" @changed="(c) => emit('changed', cur!, c)" />
-        <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap">
-          <button v-if="canProfile" class="btn" style="flex: 1 1 160px" @click="emit('profile', cur)"><Icon name="camera" :size="18" />Сделать фото профиля</button>
-          <button v-if="canDelete" class="btn danger" style="flex: 1 1 120px" :disabled="busy" @click="remove">Удалить фото</button>
-        </div>
+        <PhotoWho v-model:editing="editing" :photo="cur" :albums="albums" :suggest="suggest" @changed="(c) => emit('changed', cur!, c)" />
+      </div>
+      <div v-if="!editing" class="viewer-bar">
+        <button @click="editing = true"><Icon name="edit" :size="24" /><span>Изменить</span></button>
+        <button v-if="canProfile" @click="emit('profile', cur)"><Icon name="camera" :size="24" /><span>Фото профиля</span></button>
+        <button v-if="canDelete" class="danger" :disabled="busy" @click="remove"><Icon name="trash" :size="24" /><span>Удалить</span></button>
       </div>
     </div>
   </Transition>
@@ -246,7 +252,7 @@ watch(
 .viewer { position: fixed; inset: 0; z-index: 100; background: #0b0a09; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
 .viewer-top { display: flex; align-items: center; justify-content: space-between; color: #fff; min-height: 48px; flex: none; }
 .viewer-count { font-weight: 600; }
-.viewer-x { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
+.viewer-x { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); color: #fff; }
 .viewer-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; display: grid; place-items: center; touch-action: none; user-select: none; }
 .strip { position: absolute; inset: 0; will-change: transform; }
 .strip.settling { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -259,4 +265,10 @@ watch(
 .viewer-arrow.left { left: 4px; }
 .viewer-arrow.right { right: 4px; }
 .viewer-info { flex: none; max-height: 46dvh; overflow: auto; padding-top: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+.viewer.editing .viewer-stage { flex: 0 0 110px; min-height: 0; }
+.viewer.editing .viewer-info { flex: 1 1 auto; max-height: none; }
+.viewer-bar { flex: none; display: flex; justify-content: space-around; gap: 4px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.14); margin-top: 6px; }
+.viewer-bar button { display: grid; justify-items: center; gap: 3px; min-width: 72px; min-height: 56px; padding: 6px 10px; border-radius: 12px; color: #fff; font-size: 12px; font-weight: 600; }
+.viewer-bar button.danger { color: #ff8a7a; }
+.viewer-bar button:disabled { opacity: 0.4; }
 </style>

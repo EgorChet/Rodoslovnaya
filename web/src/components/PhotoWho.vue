@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import AlbumPicker from "@/components/AlbumPicker.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
@@ -8,11 +8,10 @@ import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
 /** Under an open photo: who is on it, and an editor for caption, year, place, folder and people. */
-const props = defineProps<{ photo: PhotoRow; albums?: string[]; suggest?: string[] }>();
-const emit = defineEmits<{ changed: [Partial<PhotoRow>] }>();
+const props = defineProps<{ photo: PhotoRow; albums?: string[]; suggest?: string[]; editing: boolean }>();
+const emit = defineEmits<{ changed: [Partial<PhotoRow>]; "update:editing": [boolean] }>();
 const auth = useAuth();
 const tree = useTree();
-const editing = ref(false);
 const caption = ref("");
 const year = ref("");
 const place = ref("");
@@ -21,6 +20,8 @@ const ids = ref<string[]>([]);
 const busy = ref(false);
 const error = ref("");
 
+const editing = computed(() => props.editing);
+watch(editing, (on) => on && start(), { immediate: true });
 function start() {
   caption.value = props.photo.caption;
   year.value = props.photo.year;
@@ -28,7 +29,6 @@ function start() {
   album.value = props.photo.album;
   ids.value = [...props.photo.person_ids];
   error.value = "";
-  editing.value = true;
 }
 async function save() {
   busy.value = true;
@@ -37,7 +37,7 @@ async function save() {
   try {
     await updatePhoto(await auth.accessToken(), props.photo.id, patch);
     emit("changed", patch);
-    editing.value = false;
+    emit("update:editing", false);
   } catch {
     error.value = "Не удалось сохранить";
   } finally {
@@ -53,7 +53,6 @@ async function save() {
         <span class="faint" style="color: #ccc">На фото:</span>
         <RouterLink v-for="id in photo.person_ids" :key="id" :to="`/person/${encodeURIComponent(id)}`" class="chip tag">{{ tree.name(id) }}</RouterLink>
       </div>
-      <button class="btn ghost" style="margin-top: 8px; width: 100%" @click="start">Изменить подпись, папку, место, людей</button>
     </template>
     <div v-else class="card" style="color: var(--text); max-height: 70vh; overflow: auto">
       <div style="font-weight: 600; margin-bottom: 6px">Изменить фото</div>
@@ -69,7 +68,7 @@ async function save() {
       <PeopleTagger v-model="ids" :suggest="suggest" />
       <p v-if="error" class="err">{{ error }}</p>
       <div style="display: flex; gap: 8px; margin-top: 10px">
-        <button class="btn ghost" style="flex: 1" :disabled="busy" @click="editing = false">Отмена</button>
+        <button class="btn ghost" style="flex: 1" :disabled="busy" @click="emit('update:editing', false)">Отмена</button>
         <button class="btn" style="flex: 2" :disabled="busy" @click="save">{{ busy ? "Сохраняем…" : "Сохранить" }}</button>
       </div>
     </div>
