@@ -10,6 +10,7 @@ import PersonNotes from "@/components/PersonNotes.vue";
 import PersonPhotos from "@/components/PersonPhotos.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import Avatar from "@/components/Avatar.vue";
+import { buildQuestions } from "@core/quiz";
 import ClampNote from "@/components/ClampNote.vue";
 import AvatarLightbox from "@/components/AvatarLightbox.vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
@@ -33,6 +34,17 @@ const siblings = computed(() => tree.siblings(id.value));
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
 const avatarEdit = ref(false);
+/** How many quiz questions are still open about this person (not counting ones this device skipped). */
+const quizLeft = computed(() => {
+  if (!tree.tree || !tree.rootId || auth.demo) return 0;
+  let skipped: string[] = [];
+  try {
+    skipped = JSON.parse(localStorage.getItem("rodoslovnaya.quiz.skip") ?? "[]");
+  } catch {
+    /* ignore */
+  }
+  return buildQuestions(tree.tree, tree.rootId).filter((q) => (q.personId === id.value || q.partnerId === id.value) && !skipped.includes(q.key)).length;
+});
 /** A small child has no spouse or children: do not show empty "Муж / Дети" blocks with add buttons. */
 const tooYoung = computed(() => {
   const y = p.value?.birth?.date?.year;
@@ -169,6 +181,7 @@ function saved(newId?: string) {
             <PersonRow v-for="s in siblings" :id="s" :key="s" />
           </template>
 
+          <RouterLink v-if="quizLeft" :to="`/quiz?person=${encodeURIComponent(id)}`" class="btn ghost block" style="margin-top: 16px"><Icon name="check" :size="20" />Ответить на вопросы об этом человеке ({{ quizLeft }})</RouterLink>
           <RouterLink :to="`/tree/${encodeURIComponent(id)}`" class="btn ghost block" style="margin-top: 24px"><Icon name="tree" :size="20" />Показать в древе</RouterLink>
           <button class="btn ghost block" style="margin-top: 8px" @click="share">Отправить ссылку на эту страницу</button>
         </div>

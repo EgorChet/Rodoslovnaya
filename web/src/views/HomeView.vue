@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { ancestorDepth, upcomingDates } from "@core/events";
 import { buildQuestions } from "@core/quiz";
@@ -8,6 +8,7 @@ import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { listHistory, type HistoryRow } from "@/shared/api";
 import { daysText, plural } from "@/shared/format";
+import { applyZoom, hasChosenZoom, markAsked, wasAsked } from "@/shared/textsize";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -55,6 +56,24 @@ function skippedKeys(): string[] {
   } catch {
     return [];
   }
+}
+/** One gentle question for relatives over 65 who have not picked a text size: "make text bigger?" */
+const askSize = ref(false);
+const meAge = computed(() => {
+  const y = tree.person(tree.rootId ?? "")?.birth?.date?.year;
+  return y ? new Date().getFullYear() - y : 0;
+});
+watch(
+  () => [tree.tree, meAge.value],
+  () => {
+    askSize.value = !auth.demo && meAge.value >= 65 && !hasChosenZoom() && !wasAsked();
+  },
+  { immediate: true },
+);
+function sizeAnswer(bigger: boolean) {
+  if (bigger) applyZoom("1.18");
+  markAsked();
+  askSize.value = false;
 }
 const meNoPhoto = computed(() => !auth.demo && tree.rootId && !tree.person(tree.rootId)?.avatar);
 
@@ -105,6 +124,14 @@ function label(u: (typeof upcoming.value)[number]): string {
       <template v-else-if="tree.tree">
         <div class="home-cols">
         <div class="home-col">
+        <div v-if="askSize" class="card" style="margin-bottom: 8px">
+          <b>Сделать текст крупнее?</b>
+          <p style="margin: 6px 0 10px; line-height: 1.45">Так читать удобнее. Потом можно поменять в разделе «Ещё».</p>
+          <div style="display: flex; gap: 8px">
+            <button class="btn" style="flex: 1" @click="sizeAnswer(true)">Да, крупнее</button>
+            <button class="btn ghost" style="flex: 1" @click="sizeAnswer(false)">Нет, как есть</button>
+          </div>
+        </div>
         <div class="section-title">Это вы</div>
         <PersonRow v-if="tree.rootId" :id="tree.rootId" />
         <p class="faint" style="margin: 10px 4px 0">В древе {{ tree.count }} {{ plural(tree.count, "человек", "человека", "человек") }}, {{ generations }} {{ plural(generations, "поколение", "поколения", "поколений") }} предков.</p>

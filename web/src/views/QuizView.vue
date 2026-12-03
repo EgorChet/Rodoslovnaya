@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { buildQuestions, suggestPlaces, type Question } from "@core/quiz";
 import Avatar from "@/components/Avatar.vue";
 import DateField from "@/components/DateField.vue";
@@ -12,6 +12,9 @@ import { useTree } from "@/stores/tree";
 const tree = useTree();
 const auth = useAuth();
 const router = useRouter();
+const route = useRoute();
+/** /quiz?person=ID asks only about that one person (and their marriages). */
+const onlyPerson = computed(() => (typeof route.query.person === "string" ? route.query.person : ""));
 
 // --- what the person already said "I don't know" to (kept on this device) ---
 const SKIP_KEY = "rodoslovnaya.quiz.skip";
@@ -47,7 +50,11 @@ function begin() {
 }
 
 // --- the queue: rebuilt from the live tree, so every answer changes what comes next ---
-const queue = computed<Question[]>(() => (tree.tree && tree.rootId ? buildQuestions(tree.tree, tree.rootId).filter((q) => !skipped.value.includes(q.key)) : []));
+const queue = computed<Question[]>(() => {
+  if (!tree.tree || !tree.rootId) return [];
+  const all = buildQuestions(tree.tree, tree.rootId).filter((q) => !skipped.value.includes(q.key));
+  return onlyPerson.value ? all.filter((q) => q.personId === onlyPerson.value || q.partnerId === onlyPerson.value) : all;
+});
 const q = computed(() => queue.value[0]);
 const closeLeft = computed(() => queue.value.filter((x) => x.dist <= 1).length);
 const answered = ref(0);
