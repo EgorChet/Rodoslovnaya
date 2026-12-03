@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Relation } from "@core/edit";
 import Icon from "@/components/Icon.vue";
 import EditSheet from "@/components/EditSheet.vue";
+import MarriageSheet from "@/components/MarriageSheet.vue";
 import MergeSheet from "@/components/MergeSheet.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { dateRu, eventRu, initials } from "@/shared/format";
@@ -25,6 +26,15 @@ const siblings = computed(() => tree.siblings(id.value));
 
 const sheet = ref<"edit" | Relation | null>(null);
 const merging = ref(false);
+const marrying = ref<string | null>(null);
+function sent() {
+  toast.value = "Отправлено: я проверю и добавлю в дерево";
+  setTimeout(() => (toast.value = ""), 3500);
+}
+function marriageText(sp: string): string {
+  const m = tree.marriageOf(id.value, sp);
+  return m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
+}
 const confirmDelete = ref(false);
 async function removePerson() {
   try {
@@ -73,7 +83,12 @@ function saved(newId?: string) {
 
       <template v-if="spouses.length">
         <div class="section-title">{{ p.sex === "F" ? "Муж" : p.sex === "M" ? "Жена" : "Супруг(а)" }}</div>
-        <PersonRow v-for="s in spouses" :id="s" :key="s" />
+        <div v-for="s in spouses" :key="s">
+          <PersonRow :id="s" />
+          <button v-if="!auth.demo" class="link-back" style="min-height: 40px; margin-left: 6px" @click="marrying = s">
+            {{ marriageText(s) ? `Свадьба: ${marriageText(s)}. Изменить` : "Добавить дату и место свадьбы" }}
+          </button>
+        </div>
       </template>
 
       <template v-if="children.length">
@@ -107,10 +122,23 @@ function saved(newId?: string) {
           </div>
         </div>
       </div>
+
+      <div v-else-if="!auth.demo" class="section">
+        <div class="section-title">Знаете больше?</div>
+        <p class="faint" style="margin: 0 4px 10px">Дополните информацию: я проверю и добавлю в дерево.</p>
+        <button class="btn block" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Предложить правку</button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px">
+          <button v-if="!fatherId" class="btn ghost" @click="sheet = 'father'">+ Отец</button>
+          <button v-if="!motherId" class="btn ghost" @click="sheet = 'mother'">+ Мать</button>
+          <button class="btn ghost" @click="sheet = 'spouse'">+ Супруг(а)</button>
+          <button class="btn ghost" @click="sheet = 'child'">+ Ребёнок</button>
+        </div>
+      </div>
     </template>
     <p v-else class="sub" style="margin: 20px 4px">{{ tree.loading ? "Загружаем…" : "Человек не найден." }}</p>
 
-    <EditSheet v-if="sheet && p" :person="p" :mode="sheet" @close="sheet = null" @saved="saved" />
+    <EditSheet v-if="sheet && p" :person="p" :mode="sheet" :suggest="!auth.isAdmin" @close="sheet = null" @saved="saved" @sent="sent" />
+    <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="(s) => (s ? sent() : saved())" />
     <MergeSheet v-if="merging && p" :person="p" @close="merging = false" @done="saved()" />
     <div v-if="toast" class="toast">{{ toast }}</div>
   </main>

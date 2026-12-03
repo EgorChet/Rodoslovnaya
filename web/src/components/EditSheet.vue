@@ -3,12 +3,14 @@ import { computed, reactive, ref } from "vue";
 import type { Relation } from "@core/edit";
 import type { Person } from "@core/types";
 import { dateRu } from "@/shared/format";
+import { useSuggestions } from "@/stores/suggestions";
 import { useTree } from "@/stores/tree";
 
 /** Bottom sheet: edit a person, or add a relative of `person`. */
-const props = defineProps<{ person: Person; mode: "edit" | Relation }>();
-const emit = defineEmits<{ close: []; saved: [id?: string] }>();
+const props = defineProps<{ person: Person; mode: "edit" | Relation; suggest?: boolean }>();
+const emit = defineEmits<{ close: []; saved: [id?: string]; sent: [] }>();
 const tree = useTree();
+const suggestions = useSuggestions();
 
 const isEdit = computed(() => props.mode === "edit");
 const title = computed(
@@ -28,6 +30,9 @@ const form = reactive({
   deathPlace: isEdit.value ? p.death?.place ?? "" : "",
   hideDeath: isEdit.value ? Boolean(p.hideDeath) : false,
   notes: isEdit.value ? p.notes.join("\n\n") : "",
+  marriageDate: "",
+  marriagePlace: "",
+  author: suggestions.savedAuthor(),
 });
 
 function gedcomOf(x: Person): string {
@@ -89,6 +94,10 @@ async function save() {
     error.value = "Укажите хотя бы имя или фамилию";
     return;
   }
+  if (props.suggest && !form.author.trim()) {
+    error.value = "Напишите, как вас зовут, чтобы я знал, от кого правка";
+    return;
+  }
   busy.value = true;
   error.value = "";
   const data = {
@@ -103,8 +112,26 @@ async function save() {
     deathPlace: form.deceased ? form.deathPlace : "",
     hideDeath: form.deceased && form.hideDeath,
     notes: form.notes.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean),
+    ...(props.mode === "spouse" ? { marriageDate: form.marriageDate, marriagePlace: form.marriagePlace } : {}),
   };
   try {
+    if (props.suggest) {
+      let payload: Record<string, unknown> = { ...data };
+      delete payload.hideDeath;
+      if (isEdit.value) {
+        const orig: Record<string, unknown> = {
+          given: p.given, surname: p.surname, marriedName: p.marriedName ?? "", sex: p.sex,
+          birthDate: gedcomOf(p), birthPlace: p.birth?.place ?? "", deceased: Boolean(p.death),
+          deathDate: p.death?.date?.text ?? "", deathPlace: p.death?.place ?? "", notes: p.notes,
+        };
+        payload = Object.fromEntries(Object.entries(payload).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(orig[k])));
+        if (!Object.keys(payload).length) throw new Error("Вы ничего не изменили");
+      }
+      await suggestions.submit({ person_id: p.id, kind: isEdit.value ? "edit" : "add", relation: isEdit.value ? undefined : (props.mode as Relation), payload, author: form.author.trim() });
+      emit("sent");
+      close();
+      return;
+    }
     if (isEdit.value) {
       await tree.patch(p.id, data);
       emit("saved");
@@ -127,6 +154,11 @@ async function save() {
     <form ref="sheetEl" class="sheet" @submit.prevent="save">
       <div class="sheet-grab" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
       <h2>{{ title }}</h2>
+      <template v-if="suggest">
+        <p class="sub" style="margin: 0 0 4px">Это предложение: я проверю и добавлю в дерево. Пишите то, что знаете, остальное оставьте пустым.</p>
+        <label class="label">Ваше имя</label>
+        <input v-model="form.author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
+      </template>
       <p v-if="!isEdit" class="sub" style="margin: 0 0 6px">Для: {{ tree.name(person.id) }}</p>
 
       <label class="label">Имя (и отчество)</label>
@@ -156,10 +188,17 @@ async function save() {
         <input v-model="form.deathDate" class="input" autocomplete="off" autocapitalize="characters" />
         <label class="label">Место смерти</label>
         <input v-model="form.deathPlace" class="input" autocomplete="off" />
-        <label class="label" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px">
+        <label v-if="!suggest" class="label" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 14px">
           <input v-model="form.hideDeath" type="checkbox" style="width: 22px; height: 22px; flex: none" />
           <span>Скрыть смерть в приложении: без даты, места и напоминаний. Данные остаются в базе.</span>
         </label>
+      </template>
+
+      <template v-if="mode === 'spouse'">
+        <label class="label">Дата свадьбы (необязательно)</label>
+        <input v-model="form.marriageDate" class="input" autocomplete="off" autocapitalize="characters" placeholder="7 MAY 1888" />
+        <label class="label">Место свадьбы</label>
+        <input v-model="form.marriagePlace" class="input" autocomplete="off" />
       </template>
 
       <label class="label">Заметки (абзацы разделяйте пустой строкой)</label>

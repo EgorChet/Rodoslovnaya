@@ -182,3 +182,16 @@ test("deletePerson removes the person and cleans up empty families", async () =>
   assert.deepEqual(parentsOf(d, "@I2@"), []);
   assert.deepEqual(childrenOf(d, "@I2@"), []);
 });
+
+test("marriage date can be given when adding a spouse and changed later", async () => {
+  const { addRelative, setMarriage } = await import("../edit.js");
+  const t = parseGedcom("0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME A /B/\n1 SEX M\n0 TRLR\n");
+  const t2 = addRelative(t, "@I1@", "spouse", { given: "C", surname: "D", sex: "F", marriageDate: "7 MAY 1888", marriagePlace: "Ладыжино" });
+  const fam = Object.values(t2.families)[0];
+  assert.equal(fam.marriage?.date?.year, 1888);
+  assert.equal(fam.marriage?.place, "Ладыжино");
+  const [a, b] = [fam.husbandId!, fam.wifeId!];
+  const t3 = setMarriage(t2, a, b, { date: "ABT 1890" });
+  assert.equal(Object.values(t3.families)[0].marriage?.date?.qualifier, "about");
+  assert.throws(() => setMarriage(t3, a, a, {}));
+});

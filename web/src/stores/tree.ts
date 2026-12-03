@@ -5,7 +5,7 @@ import { childrenOf, displayName, lifeSpan, parentsOf, siblingsOf, spousesOf } f
 import { kinship } from "@core/kinship";
 import type { Person, Tree } from "@core/types";
 import { demoTree } from "@core/demoTree";
-import { addRelative as addRelativeTo, deletePerson, mergePersons, patchPerson } from "@core/edit";
+import { addRelative as addRelativeTo, deletePerson, mergePersons, patchPerson, setMarriage } from "@core/edit";
 import { readTree, writeTree } from "@/shared/api";
 import { useAuth } from "./auth";
 
@@ -132,6 +132,20 @@ export const useTree = defineStore("tree", () => {
     return Object.keys(next.persons).find((id) => !before.has(id));
   }
 
+  async function commitTree(next: Tree) {
+    await commit(next);
+  }
+  async function marriage(aId: string, bId: string, data: { date?: string; place?: string }) {
+    if (!tree.value) throw new Error("Дерево не загружено");
+    await commit(setMarriage(tree.value, aId, bId, data));
+  }
+  /** The marriage event between two people, if one is recorded. */
+  function marriageOf(aId: string, bId: string) {
+    if (!tree.value) return undefined;
+    const f = Object.values(tree.value.families).find((x) => (x.husbandId === aId && x.wifeId === bId) || (x.husbandId === bId && x.wifeId === aId));
+    return f?.marriage;
+  }
+
   async function remove(id: string) {
     if (!tree.value) throw new Error("Дерево не загружено");
     await commit(deletePerson(tree.value, id));
@@ -146,5 +160,5 @@ export const useTree = defineStore("tree", () => {
     await commit(next);
   }
 
-  return { remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  return { commitTree, marriage, marriageOf, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
 });

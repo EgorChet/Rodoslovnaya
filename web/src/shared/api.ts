@@ -75,3 +75,34 @@ export function saveTextFile(filename: string, text: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// ---------- suggestions (family proposes, admin decides) ----------
+export type SuggestionRow = {
+  id: string;
+  person_id: string;
+  kind: "edit" | "add" | "marriage";
+  relation?: string | null;
+  payload: Record<string, unknown>;
+  author: string;
+  status: "new" | "accepted" | "rejected";
+  created_at: string;
+};
+
+export async function addSuggestion(token: string, row: Pick<SuggestionRow, "person_id" | "kind" | "relation" | "payload" | "author">): Promise<void> {
+  await call<void>(
+    "/rest/v1/rodoslovnaya_suggestions",
+    { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) },
+    token,
+  );
+}
+
+export const listSuggestions = (token: string) =>
+  call<SuggestionRow[]>("/rest/v1/rodoslovnaya_suggestions?status=eq.new&order=created_at.asc&select=*", { method: "GET" }, token);
+
+export async function decideSuggestion(token: string, id: string, status: "accepted" | "rejected"): Promise<void> {
+  await call<void>(
+    `/rest/v1/rodoslovnaya_suggestions?id=eq.${encodeURIComponent(id)}`,
+    { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status, decided_at: new Date().toISOString() }) },
+    token,
+  );
+}

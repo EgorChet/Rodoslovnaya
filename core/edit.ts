@@ -15,6 +15,9 @@ export interface PersonPatch {
   deceased?: boolean;
   /** Hide death details in the app for this person. */
   hideDeath?: boolean;
+  /** Only when adding a spouse: date and place of the marriage. */
+  marriageDate?: string;
+  marriagePlace?: string;
   notes?: string[];
 }
 
@@ -133,6 +136,11 @@ export function addRelative(tree: Tree, anchorId: string, relation: Relation, da
     const fam = newFamily(anchor.sex === "F" ? { wifeId: anchorId, husbandId: newId } : { husbandId: anchorId, wifeId: newId });
     a.spouseFamilyIds.push(fam.id);
     np.spouseFamilyIds.push(fam.id);
+    if (data.marriageDate?.trim() || data.marriagePlace?.trim()) {
+      fam.marriage = {};
+      if (data.marriageDate?.trim()) fam.marriage.date = parseDate(data.marriageDate);
+      if (data.marriagePlace?.trim()) fam.marriage.place = data.marriagePlace.trim();
+    }
   } else {
     // child: use the anchor's first family, or create one
     let fam = a.spouseFamilyIds.map((fid) => t.families[fid]).find(Boolean);
@@ -227,5 +235,21 @@ export function deletePerson(tree: Tree, id: string): Tree {
     p.parentFamilyIds = p.parentFamilyIds.filter((x) => t.families[x]);
     p.spouseFamilyIds = p.spouseFamilyIds.filter((x) => t.families[x]);
   }
+  return t;
+}
+
+/** Set (or clear) the date and place of the marriage between two people who are already a couple. */
+export function setMarriage(tree: Tree, aId: string, bId: string, data: { date?: string; place?: string }): Tree {
+  const t = clone(tree);
+  const fam = Object.values(t.families).find(
+    (f) => (f.husbandId === aId && f.wifeId === bId) || (f.husbandId === bId && f.wifeId === aId),
+  );
+  if (!fam) throw new Error("these two people are not a couple");
+  const ev: NonNullable<Family["marriage"]> = {};
+  if (data.date?.trim()) ev.date = parseDate(data.date);
+  if (data.place?.trim()) ev.place = data.place.trim();
+  if (ev.date || ev.place) fam.marriage = ev;
+  else delete fam.marriage;
+  t.updatedAt = new Date().toISOString();
   return t;
 }
