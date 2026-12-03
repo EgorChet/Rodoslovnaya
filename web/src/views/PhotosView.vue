@@ -37,7 +37,14 @@ const albums = computed(() => {
   return [...m.entries()].sort((a, b) => (a[0] === "" ? 1 : b[0] === "" ? -1 : a[0].localeCompare(b[0], "ru")));
 });
 const albumNames = computed(() => albums.value.map((a) => a[0]).filter(Boolean));
-const shown = computed(() => (album.value === null ? photos.value : photos.value.filter((p) => p.album === album.value)));
+const UNTAGGED = "\u0000untagged";
+const untagged = computed(() => photos.value.filter((p) => !p.person_ids.length));
+const shown = computed(() => (album.value === null ? photos.value : album.value === UNTAGGED ? untagged.value : photos.value.filter((p) => p.album === album.value)));
+const message = ref("");
+function uploaded(n: number) {
+  message.value = n > 1 ? `Загружено фото: ${n}. Теперь отметьте, кто на них: откройте любое и нажмите «Изменить…».` : "Фото загружено.";
+  void load();
+}
 
 function show(p: PhotoRow) {
   open.value = p;
@@ -49,10 +56,12 @@ function show(p: PhotoRow) {
     <h1 class="page-title">Фото</h1>
     <p v-if="auth.demo" class="sub pad">В демо фото не загружаются. Войдите по паролю семьи.</p>
     <template v-else>
-      <PhotoUploader :albums="albumNames" :album="album ?? ''" @done="load" />
+      <PhotoUploader :albums="albumNames" :album="album && album !== UNTAGGED ? album : ''" @done="uploaded" />
+      <div v-if="message" class="card" style="margin-top: 10px"><b>{{ message }}</b><button v-if="untagged.length" class="mini-btn" style="margin-left: 8px" @click="(album = UNTAGGED), (message = '')">Показать без отметок</button></div>
 
       <div v-if="albums.length" class="chips-row">
         <button class="chip-btn" :class="{ on: album === null }" @click="album = null">Все ({{ photos.length }})</button>
+        <button v-if="untagged.length" class="chip-btn" :class="{ on: album === UNTAGGED }" @click="album = UNTAGGED">Без отметок ({{ untagged.length }})</button>
         <button v-for="[name, n] in albums" :key="name" class="chip-btn" :class="{ on: album === name }" @click="album = name">{{ name || "Без альбома" }} ({{ n }})</button>
       </div>
 

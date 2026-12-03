@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import AlbumPicker from "@/components/AlbumPicker.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
 import { addPhotoRow, uploadPhotoFile } from "@/shared/api";
@@ -7,15 +7,15 @@ import { shrink } from "@/shared/image";
 import { useAuth } from "@/stores/auth";
 
 /**
- * Pick a photo, add a caption, year, album and (optionally) who is on it. It is shrunk on the phone, then stored.
- * `personId` fixes the person (photo added from a person page); without it the person can be chosen or left empty.
+ * Add one or many photos at once: choose several files, paste from the clipboard (button or Ctrl/Cmd+V) or drop them here.
+ * Common details (album, place, year, who) apply to all of them; with many photos you can leave "who" empty and tag them later.
  */
 const props = defineProps<{ personId?: string; album?: string; albums?: string[] }>();
-const emit = defineEmits<{ done: [] }>();
+const emit = defineEmits<{ done: [number] }>();
 const auth = useAuth();
 
-const picked = ref<File | null>(null);
-const previewUrl = ref("");
+type Item = { file: File; url: string };
+const items = ref<Item[]>([]);
 const caption = ref("");
 const year = ref("");
 const place = ref("");
@@ -23,35 +23,76 @@ const album = ref(props.album ?? "");
 const author = ref(auth.actor);
 const who = ref<string[]>(props.personId ? [props.personId] : []);
 const busy = ref(false);
+const progress = ref(0);
+const failed = ref(0);
 const error = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
+const dragging = ref(false);
+const many = computed(() => items.value.length > 1);
 
-function choose(e: Event) {
-  const f = (e.target as HTMLInputElement).files?.[0];
-  (e.target as HTMLInputElement).value = "";
-  if (!f) return;
-  if (!f.type.startsWith("image/") && !/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)) {
-    error.value = "Выберите фотографию (картинку).";
+const IMG = /\.(heic|heif|jpe?g|png|webp|gif|bmp)$/i;
+function add(files: File[]) {
+  const ok = files.filter((f) => f.type.startsWith("image/") || IMG.test(f.name));
+  if (!ok.length) {
+    error.value = "Выберите фотографии (картинки).";
     return;
   }
   error.value = "";
-  picked.value = f;
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-  previewUrl.value = URL.createObjectURL(f);
+  items.value = [...items.value, ...ok.map((file) => ({ file, url: URL.createObjectURL(file) }))];
 }
-function cancel() {
-  picked.value = null;
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-  previewUrl.value = "";
+function choose(e: Event) {
+  const input = e.target as HTMLInputElement;
+  add([...(input.files ?? [])]);
+  input.value = "";
+}
+function removeItem(i: number) {
+  URL.revokeObjectURL(items.value[i].url);
+  items.value = items.value.filter((_, k) => k !== i);
+}
+
+// --- clipboard ---
+function onPaste(e: ClipboardEvent) {
+  const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+  if (!files.length) return;
+  e.preventDefault();
+  add(files.map((f, i) => (f.name ? f : new File([f], `вставлено-${Date.now()}-${i}.png`, { type: f.type }))));
+}
+async function pasteButton() {
+  error.value = "";
+  try {
+    const found: File[] = [];
+    for (const it of await navigator.clipboard.read()) {
+      const type = it.types.find((t) => t.startsWith("image/"));
+      if (type) found.push(new File([await it.getType(type)], `вставлено-${Date.now()}-${found.length}.${type.split("/")[1]}`, { type }));
+    }
+    if (!found.length) error.value = "В буфере обмена нет картинки. Скопируйте фото и нажмите ещё раз.";
+    else add(found);
+  } catch {
+    error.value = "Не удалось прочитать буфер. Нажмите ⌘V (на Windows Ctrl+V), когда открыт этот раздел.";
+  }
+}
+onMounted(() => window.addEventListener("paste", onPaste));
+onBeforeUnmount(() => window.removeEventListener("paste", onPaste));
+
+function drop(e: DragEvent) {
+  dragging.value = false;
+  add([...(e.dataTransfer?.files ?? [])]);
+}
+
+function reset() {
+  for (const it of items.value) URL.revokeObjectURL(it.url);
+  items.value = [];
   caption.value = "";
   year.value = "";
   place.value = "";
   error.value = "";
+  progress.value = 0;
+  failed.value = 0;
   who.value = props.personId ? [props.personId] : [];
 }
 
 async function upload() {
-  if (!picked.value || busy.value) return;
+  if (!items.value.length || busy.value) return;
   const name = auth.isAdmin ? auth.actorName : author.value.trim();
   if (!name) {
     error.value = "Напишите, как вас зовут";
@@ -59,52 +100,99 @@ async function upload() {
   }
   busy.value = true;
   error.value = "";
-  try {
-    const token = await auth.accessToken();
-    const [full, thumb] = await Promise.all([shrink(picked.value, 1600, 0.82), shrink(picked.value, 420, 0.75, 200_000)]);
-    const base = `p/${crypto.randomUUID()}`;
-    await uploadPhotoFile(token, `${base}-f.jpg`, full);
-    await uploadPhotoFile(token, `${base}-t.jpg`, thumb);
-    if (!auth.isAdmin) auth.setActor(name);
-    await addPhotoRow(token, { person_id: who.value[0] ?? null, person_ids: who.value, album: album.value.trim(), path: `${base}-f.jpg`, thumb_path: `${base}-t.jpg`, caption: caption.value.trim(), year: year.value.trim(), place: place.value.trim(), author: name });
-    cancel();
-    emit("done");
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : "Не удалось загрузить";
-  } finally {
-    busy.value = false;
+  progress.value = 0;
+  failed.value = 0;
+  let okCount = 0;
+  const left: Item[] = [];
+  const token = await auth.accessToken();
+  if (!auth.isAdmin) auth.setActor(name);
+  for (const it of items.value) {
+    try {
+      const [full, thumb] = await Promise.all([shrink(it.file, 1600, 0.82), shrink(it.file, 420, 0.75, 200_000)]);
+      const base = `p/${crypto.randomUUID()}`;
+      await uploadPhotoFile(token, `${base}-f.jpg`, full);
+      await uploadPhotoFile(token, `${base}-t.jpg`, thumb);
+      await addPhotoRow(token, {
+        person_id: who.value[0] ?? null,
+        person_ids: who.value,
+        album: album.value.trim(),
+        path: `${base}-f.jpg`,
+        thumb_path: `${base}-t.jpg`,
+        caption: many.value ? "" : caption.value.trim(),
+        year: year.value.trim(),
+        place: place.value.trim(),
+        author: name,
+      });
+      okCount++;
+      URL.revokeObjectURL(it.url);
+    } catch {
+      failed.value++;
+      left.push(it); // keep the ones that failed so they can be retried
+    }
+    progress.value++;
   }
+  items.value = left;
+  busy.value = false;
+  if (okCount) emit("done", okCount);
+  if (left.length) error.value = `Не загрузилось: ${left.length}. Проверьте интернет и нажмите «Загрузить» ещё раз.`;
+  else reset();
 }
 </script>
 
 <template>
-  <div>
-    <template v-if="!picked">
-      <input ref="fileInput" type="file" accept="image/*" hidden @change="choose" />
-      <button class="btn block" @click="fileInput?.click()">Добавить фото</button>
+  <div @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="drop">
+    <template v-if="!items.length">
+      <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="choose" />
+      <button class="btn block" :class="{ drag: dragging }" @click="fileInput?.click()">Добавить фото (можно несколько)</button>
+      <button class="btn ghost block" style="margin-top: 8px" @click="pasteButton">Вставить из буфера обмена</button>
+      <p class="faint" style="margin: 8px 4px 0">Можно выбрать сразу много фото, перетащить их сюда или вставить (⌘V / Ctrl+V). Кто на фото, отметите потом.</p>
       <p v-if="error" class="err">{{ error }}</p>
     </template>
+
     <div v-else class="card">
-      <img :src="previewUrl" alt="Выбранное фото" style="width: 100%; max-height: 280px; object-fit: contain; border-radius: 12px; background: var(--surface-alt)" />
-      <label class="label">Подпись (что на фото)</label>
-      <input v-model="caption" class="input" maxlength="300" autocomplete="off" placeholder="Например: Митрофан с детьми" />
+      <div class="thumbs">
+        <div v-for="(it, i) in items" :key="it.url" class="thumb">
+          <img :src="it.url" alt="" />
+          <button v-if="!busy" class="thumb-x" :aria-label="`Убрать фото ${i + 1}`" @click="removeItem(i)">✕</button>
+        </div>
+        <button v-if="!busy" class="thumb add" aria-label="Добавить ещё" @click="fileInput?.click()">+</button>
+      </div>
+      <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="choose" />
+      <div class="faint" style="margin-top: 6px">Выбрано фото: {{ items.length }}</div>
+
+      <label v-if="!many" class="label">Подпись (что на фото)</label>
+      <input v-if="!many" v-model="caption" class="input" maxlength="300" autocomplete="off" placeholder="Например: Митрофан с детьми" />
       <label class="label">Год (если знаете)</label>
       <input v-model="year" class="input" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="1915" />
       <label class="label">Место (где снято)</label>
       <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
       <label class="label">Альбом (папка)</label>
       <AlbumPicker v-model="album" :extra="albums" />
-      <label class="label">Кто на фото (можно несколько)</label>
+      <label class="label">Кто на {{ many ? "этих фото (на всех сразу, можно оставить пустым)" : "фото (можно несколько)" }}</label>
       <PeopleTagger v-model="who" />
       <template v-if="!auth.isAdmin">
         <label class="label">Ваше имя</label>
         <input v-model="author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
       </template>
       <p v-if="error" class="err">{{ error }}</p>
+      <div v-if="busy" class="bar" role="progressbar" :aria-valuenow="progress" :aria-valuemax="items.length">
+        <div :style="{ width: (progress / items.length) * 100 + '%' }"></div>
+      </div>
       <div style="display: flex; gap: 8px; margin-top: 12px">
-        <button class="btn ghost" style="flex: 1" :disabled="busy" @click="cancel">Отмена</button>
-        <button class="btn" style="flex: 2" :disabled="busy" @click="upload">{{ busy ? "Загружаем…" : "Загрузить" }}</button>
+        <button class="btn ghost" style="flex: 1" :disabled="busy" @click="reset">Отмена</button>
+        <button class="btn" style="flex: 2" :disabled="busy" @click="upload">{{ busy ? `Загружаем ${progress + 1} из ${items.length}…` : items.length > 1 ? `Загрузить ${items.length} фото` : "Загрузить" }}</button>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-alt); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-x { position: absolute; top: 2px; right: 2px; width: 30px; height: 30px; min-height: 30px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 13px; display: grid; place-items: center; }
+.thumb.add { border: 2px dashed var(--border); font-size: 28px; color: var(--text-muted); background: transparent; }
+.drag { outline: 3px dashed var(--accent); outline-offset: 3px; }
+.bar { height: 8px; border-radius: 4px; background: var(--surface-alt); margin-top: 12px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); transition: width 200ms var(--ease-out); }
+</style>
