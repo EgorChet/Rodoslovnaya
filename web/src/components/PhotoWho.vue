@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import AlbumPicker from "@/components/AlbumPicker.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
@@ -17,32 +17,58 @@ const year = ref("");
 const place = ref("");
 const album = ref("");
 const ids = ref<string[]>([]);
-const busy = ref(false);
+const more = ref(false);
+const saved = ref(false);
 const error = ref("");
+let ready = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let pending: Promise<void> = Promise.resolve();
+
+onBeforeUnmount(() => clearTimeout(timer));
 
 const editing = computed(() => props.editing);
 watch(editing, (on) => on && start(), { immediate: true });
 function start() {
+  ready = false;
   caption.value = props.photo.caption;
   year.value = props.photo.year;
   place.value = props.photo.place ?? "";
   album.value = props.photo.album;
   ids.value = [...props.photo.person_ids];
+  more.value = Boolean(props.photo.caption || props.photo.year || props.photo.place);
+  saved.value = false;
   error.value = "";
+  setTimeout(() => (ready = true), 0);
 }
-async function save() {
-  busy.value = true;
-  error.value = "";
-  const patch = { caption: caption.value.trim(), year: year.value.trim(), place: place.value.trim(), album: album.value.trim(), person_ids: ids.value };
-  try {
-    await updatePhoto(await auth.accessToken(), props.photo.id, patch);
-    emit("changed", patch);
-    emit("update:editing", false);
-  } catch {
-    error.value = "Не удалось сохранить";
-  } finally {
-    busy.value = false;
-  }
+const current = () => ({ caption: caption.value.trim(), year: year.value.trim(), place: place.value.trim(), album: album.value.trim(), person_ids: [...ids.value] });
+
+/** Every tap is saved at once (after a short pause for typing), so there is no "Save" to remember. */
+function persist() {
+  const patch = current();
+  pending = pending.then(async () => {
+    try {
+      await updatePhoto(await auth.accessToken(), props.photo.id, patch);
+      saved.value = true;
+      error.value = "";
+    } catch {
+      error.value = "Не удалось сохранить. Проверьте интернет.";
+    }
+  });
+}
+watch([caption, year, place, album, ids], () => {
+  if (!ready) return;
+  saved.value = false;
+  clearTimeout(timer);
+  timer = setTimeout(persist, 350);
+}, { deep: true });
+
+async function done() {
+  clearTimeout(timer);
+  if (!saved.value) persist();
+  await pending;
+  if (error.value) return;
+  emit("changed", current());
+  emit("update:editing", false);
 }
 </script>
 
@@ -54,23 +80,26 @@ async function save() {
         <RouterLink v-for="id in photo.person_ids" :key="id" :to="`/person/${encodeURIComponent(id)}`" class="chip tag">{{ tree.name(id) }}</RouterLink>
       </div>
     </template>
-    <div v-else class="card" style="color: var(--text); max-height: 70vh; overflow: auto">
-      <div style="font-weight: 600; margin-bottom: 6px">Изменить фото</div>
-      <label class="label">Подпись</label>
-      <input v-model="caption" class="input" maxlength="300" autocomplete="off" />
-      <label class="label">Год</label>
-      <input v-model="year" class="input" maxlength="20" inputmode="numeric" autocomplete="off" />
-      <label class="label">Место (где снято)</label>
-      <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
-      <label class="label">Папка (альбом)</label>
+    <div v-else class="card" style="color: var(--text); max-height: 62vh; overflow: auto">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px">
+        <b>Отметить фото</b>
+        <span class="faint">{{ saved ? "Сохранено ✓" : "Сохраняется само" }}</span>
+      </div>
+      <label class="label">Альбом</label>
       <AlbumPicker v-model="album" :extra="albums" />
       <label class="label">Кто на фото</label>
       <PeopleTagger v-model="ids" :suggest="suggest" />
+      <button type="button" class="link-back" style="min-height: 44px; margin-top: 6px" @click="more = !more">{{ more ? "Скрыть" : "Ещё: подпись, год, место (необязательно)" }}</button>
+      <template v-if="more">
+        <label class="label">Подпись</label>
+        <input v-model="caption" class="input" maxlength="300" autocomplete="off" />
+        <label class="label">Год</label>
+        <input v-model="year" class="input" maxlength="20" inputmode="numeric" autocomplete="off" />
+        <label class="label">Место (где снято)</label>
+        <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
+      </template>
       <p v-if="error" class="err">{{ error }}</p>
-      <div style="display: flex; gap: 8px; margin-top: 10px">
-        <button class="btn ghost" style="flex: 1" :disabled="busy" @click="emit('update:editing', false)">Отмена</button>
-        <button class="btn" style="flex: 2" :disabled="busy" @click="save">{{ busy ? "Сохраняем…" : "Сохранить" }}</button>
-      </div>
+      <button class="btn block" style="margin-top: 12px" @click="done">Готово</button>
     </div>
   </div>
 </template>

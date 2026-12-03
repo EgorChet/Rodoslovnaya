@@ -30,6 +30,7 @@ const error = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
 const showPaste = ref(false);
+const more = ref(false);
 const many = computed(() => items.value.length > 1);
 const quick = ref(false); // several photos chosen at once: upload straight away, no questions
 
@@ -195,16 +196,19 @@ async function upload() {
       <div class="faint" style="margin-top: 6px">{{ quick ? "Загружаем сразу, подождите…" : `Выбрано фото: ${items.length}` }}</div>
 
       <template v-if="!quick">
+      <label class="label">Альбом</label>
+      <AlbumPicker v-model="album" :extra="albums" />
+      <label class="label">Кто на {{ many ? "этих фото (на всех сразу, можно оставить пустым)" : "фото (можно несколько)" }}</label>
+      <PeopleTagger v-model="who" />
+      <button type="button" class="link-back" style="min-height: 44px; margin-top: 6px" @click="more = !more">{{ more ? "Скрыть" : "Ещё: подпись, год, место (необязательно)" }}</button>
+      <template v-if="more">
       <label v-if="!many" class="label">Подпись (что на фото)</label>
       <input v-if="!many" v-model="caption" class="input" maxlength="300" autocomplete="off" placeholder="Например: Митрофан с детьми" />
       <label class="label">Год (если знаете)</label>
       <input v-model="year" class="input" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="1915" />
       <label class="label">Место (где снято)</label>
       <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Например: село Ладыжино" />
-      <label class="label">Альбом (папка)</label>
-      <AlbumPicker v-model="album" :extra="albums" />
-      <label class="label">Кто на {{ many ? "этих фото (на всех сразу, можно оставить пустым)" : "фото (можно несколько)" }}</label>
-      <PeopleTagger v-model="who" />
+      </template>
       <template v-if="!auth.isAdmin && !auth.actor">
         <label class="label">Ваше имя</label>
         <input v-model="author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />

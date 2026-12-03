@@ -240,7 +240,7 @@ watch(
         <PhotoWho v-model:editing="editing" :photo="cur" :albums="albums" :suggest="suggest" @changed="(c) => emit('changed', cur!, c)" />
       </div>
       <div v-if="!editing" class="viewer-bar">
-        <button @click="editing = true"><Icon name="edit" :size="24" /><span>Изменить</span></button>
+        <button @click="editing = true"><Icon name="edit" :size="24" /><span>Отметить</span></button>
         <button v-if="canProfile" @click="emit('profile', cur)"><Icon name="camera" :size="24" /><span>Фото профиля</span></button>
         <button v-if="canDelete" class="danger" :disabled="busy" @click="remove"><Icon name="trash" :size="24" /><span>Удалить</span></button>
       </div>
