@@ -105,3 +105,7 @@ create policy "family hides photos" on rodoslovnaya_photos for update to authent
   using ((auth.jwt() ->> 'email') = 'family@rodoslovnaya.example') with check ((auth.jwt() ->> 'email') = 'family@rodoslovnaya.example');
 grant select, insert, update on rodoslovnaya_photos to authenticated;
 revoke all on rodoslovnaya_photos from anon;
+
+-- Photos can show several people: the list of everyone on the photo (person_id stays as the first one).
+alter table rodoslovnaya_photos add column if not exists person_ids text[] not null default '{}';
+update rodoslovnaya_photos set person_ids = array[person_id] where person_id is not null and person_ids = '{}';

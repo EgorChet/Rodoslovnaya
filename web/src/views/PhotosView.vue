@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
+import PhotoWho from "@/components/PhotoWho.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
 import { hidePhoto, listAllPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
@@ -89,9 +89,7 @@ async function hide(p: PhotoRow) {
           <div class="lightbox-cap">
             <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
             <div class="faint">{{ [open.year, open.album, open.author].filter(Boolean).join(" · ") }}</div>
-            <RouterLink v-if="open.person_id && tree.person(open.person_id)" :to="`/person/${encodeURIComponent(open.person_id)}`" style="color: #fff; text-decoration: underline">
-              На фото: {{ tree.name(open.person_id) }}
-            </RouterLink>
+            <PhotoWho :photo="open" @changed="(ids) => (open!.person_ids = ids)" />
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>

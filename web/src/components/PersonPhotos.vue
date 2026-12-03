@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from "vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
 import Icon from "@/components/Icon.vue";
+import PhotoWho from "@/components/PhotoWho.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
 import { hidePhoto, listPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
@@ -50,6 +51,13 @@ async function show(p: PhotoRow) {
     /* keep the small one */
   }
 }
+function whoChanged(p: PhotoRow, ids: string[]) {
+  p.person_ids = ids;
+  if (!ids.includes(props.personId)) {
+    photos.value = photos.value.filter((x) => x.id !== p.id);
+    open.value = null;
+  }
+}
 const canDelete = (p: PhotoRow) => auth.isAdmin || p.author === auth.actorName;
 async function hide(p: PhotoRow) {
   if (!window.confirm("Удалить это фото?")) return;
@@ -84,6 +92,7 @@ async function hide(p: PhotoRow) {
           <div class="lightbox-cap">
             <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
             <div class="faint">{{ [open.year, open.author].filter(Boolean).join(" · ") }}</div>
+            <PhotoWho :photo="open" @changed="(ids) => whoChanged(open!, ids)" />
           </div>
           <div style="display: flex; gap: 8px; margin-top: 8px">
             <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>

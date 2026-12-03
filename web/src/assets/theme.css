@@ -321,3 +321,6 @@ input, textarea { caret-color: var(--accent); }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stat-grid .card { margin: 0; }
 .stat-n { font-family: var(--font-name); font-size: 32px; line-height: 1.1; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.chip.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.chip.tag button { min-height: 28px; padding: 0 4px; }

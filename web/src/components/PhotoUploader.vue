@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
+import PeopleTagger from "@/components/PeopleTagger.vue";
 import { addPhotoRow, uploadPhotoFile } from "@/shared/api";
 import { shrink } from "@/shared/image";
 import { useAuth } from "@/stores/auth";
-import { useTree } from "@/stores/tree";
 
 /**
  * Pick a photo, add a caption, year, album and (optionally) who is on it. It is shrunk on the phone, then stored.
@@ -12,7 +12,6 @@ import { useTree } from "@/stores/tree";
 const props = defineProps<{ personId?: string; album?: string; albums?: string[] }>();
 const emit = defineEmits<{ done: [] }>();
 const auth = useAuth();
-const tree = useTree();
 
 const picked = ref<File | null>(null);
 const previewUrl = ref("");
@@ -20,12 +19,10 @@ const caption = ref("");
 const year = ref("");
 const album = ref(props.album ?? "");
 const author = ref(auth.actor);
-const who = ref<string | null>(props.personId ?? null);
-const query = ref("");
+const who = ref<string[]>(props.personId ? [props.personId] : []);
 const busy = ref(false);
 const error = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
-const results = computed(() => (props.personId ? [] : tree.search(query.value, 6)));
 
 function choose(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0];
@@ -47,8 +44,7 @@ function cancel() {
   caption.value = "";
   year.value = "";
   error.value = "";
-  query.value = "";
-  if (!props.personId) who.value = null;
+  who.value = props.personId ? [props.personId] : [];
 }
 
 async function upload() {
@@ -67,7 +63,7 @@ async function upload() {
     await uploadPhotoFile(token, `${base}-f.jpg`, full);
     await uploadPhotoFile(token, `${base}-t.jpg`, thumb);
     if (!auth.isAdmin) auth.setActor(name);
-    await addPhotoRow(token, { person_id: who.value, album: album.value.trim(), path: `${base}-f.jpg`, thumb_path: `${base}-t.jpg`, caption: caption.value.trim(), year: year.value.trim(), author: name });
+    await addPhotoRow(token, { person_id: who.value[0] ?? null, person_ids: who.value, album: album.value.trim(), path: `${base}-f.jpg`, thumb_path: `${base}-t.jpg`, caption: caption.value.trim(), year: year.value.trim(), author: name });
     cancel();
     emit("done");
   } catch (e) {
@@ -94,19 +90,8 @@ async function upload() {
       <label class="label">Альбом (папка)</label>
       <input v-model="album" class="input" maxlength="60" list="album-list" autocomplete="off" placeholder="Например: Свадьбы, Ладыжино" />
       <datalist id="album-list"><option v-for="a in albums ?? []" :key="a" :value="a" /></datalist>
-      <template v-if="!personId">
-        <label class="label">Кто на фото (необязательно)</label>
-        <div v-if="who" class="chip" style="display: inline-flex; gap: 8px; align-items: center">
-          {{ tree.name(who) }}
-          <button type="button" aria-label="Убрать" style="min-height: 28px; padding: 0 6px" @click="who = null">✕</button>
-        </div>
-        <template v-else>
-          <input v-model="query" class="input" autocomplete="off" placeholder="Начните вводить имя" />
-          <button v-for="p in results" :key="p.id" type="button" class="pick" @click="(who = p.id), (query = '')">
-            <span class="row plain" style="min-height: 48px"><span class="main"><span class="name">{{ tree.name(p.id) }}</span> <span class="meta">{{ tree.years(p.id) }}</span></span></span>
-          </button>
-        </template>
-      </template>
+      <label class="label">Кто на фото (можно несколько)</label>
+      <PeopleTagger v-model="who" />
       <template v-if="!auth.isAdmin">
         <label class="label">Ваше имя</label>
         <input v-model="author" class="input" autocomplete="name" placeholder="Например: бабушка Галя" />
