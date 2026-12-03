@@ -12,25 +12,36 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Родословная</title>
+    <script>
+      try { var t = localStorage.getItem("rodoslovnaya.theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+    </script>
     <style>
       html, body { margin: 0; background: #f4efe6; }
-      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f4efe6; color: #211c15; font-family: Georgia, serif; --a: #a3431f; --i: #fffdf8; }
-      .boot-inner { display: grid; justify-items: center; gap: 16px; }
-      .boot-name { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
-      .boot .b { stroke-dasharray: 1; stroke-dashoffset: 1; animation: g 2.2s cubic-bezier(.23,1,.32,1) infinite; }
-      .boot .b2 { animation-delay: .25s; } .boot .b3 { animation-delay: .45s; }
-      .boot .n { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: p 2.2s cubic-bezier(.23,1,.32,1) infinite; }
-      .boot .n1 { animation-delay: .6s; } .boot .n2 { animation-delay: .75s; }
-      @keyframes g { 0% { stroke-dashoffset: 1; } 35%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-      @keyframes p { 0% { transform: scale(0); } 25%, 85% { transform: scale(1); } 100% { transform: scale(1); opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) { .boot .b { stroke-dashoffset: 0; animation: none; } .boot .n { transform: scale(1); animation: none; } }
-      @media (prefers-color-scheme: dark) { html, body, .boot { background: #15120e; color: #efe8db; } .boot { --a: #e48a62; --i: #1b0f08; } }
+      #splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #f4efe6; color: #211c15; font-family: Georgia, serif; --a: #a3431f; --i: #fffdf8; transition: opacity 450ms cubic-bezier(.23,1,.32,1), transform 450ms cubic-bezier(.23,1,.32,1); }
+      #splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+      .boot-inner { display: grid; justify-items: center; gap: 18px; }
+      .boot-logo { animation: rise 700ms cubic-bezier(.23,1,.32,1) both; }
+      .boot-name { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; opacity: 0; animation: fade 600ms 700ms cubic-bezier(.23,1,.32,1) forwards; }
+      .boot-sub { font-size: 14px; opacity: 0; color: #7a6f60; animation: fade 600ms 1000ms cubic-bezier(.23,1,.32,1) forwards; }
+      #splash .b { stroke-dasharray: 1; stroke-dashoffset: 1; animation: g 800ms cubic-bezier(.23,1,.32,1) forwards; }
+      #splash .b1 { animation-delay: 200ms; } #splash .b2 { animation-delay: 450ms; }
+      #splash .n { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: p 500ms cubic-bezier(.34,1.56,.64,1) forwards; }
+      #splash .n0 { animation-delay: 150ms; } #splash .n1 { animation-delay: 500ms; } #splash .n2 { animation-delay: 750ms; }
+      @keyframes g { to { stroke-dashoffset: 0; } }
+      @keyframes p { to { transform: scale(1); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.92); } to { opacity: 1; transform: none; } }
+      @keyframes fade { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #splash .b { stroke-dashoffset: 0; animation: none; } #splash .n { transform: scale(1); animation: none; } .boot-logo, .boot-name, .boot-sub { animation: none; opacity: 1; } #splash { transition-duration: 1ms; } }
+      @media (prefers-color-scheme: dark) { html, body, #splash { background: #15120e; color: #efe8db; } #splash { --a: #e48a62; --i: #1b0f08; } .boot-sub { color: #a89b86; } }
+      html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #splash { background: #f4efe6; color: #211c15; }
+      html[data-theme="light"] #splash { --a: #a3431f; --i: #fffdf8; }
+      html[data-theme="dark"], html[data-theme="dark"] body, html[data-theme="dark"] #splash { background: #15120e; color: #efe8db; }
+      html[data-theme="dark"] #splash { --a: #e48a62; --i: #1b0f08; }
     </style>
   </head>
   <body>
-    <div id="app">
-      <div class="boot"><div class="boot-inner"><svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--a)"/><g fill="none" stroke="var(--i)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="b b1" pathLength="1" d="M32 43.5V40M18 40H46M18 40V36M46 40V36"/><path class="b b2" pathLength="1" d="M18 28V24M11 24H25M11 24V20M25 24V20"/><path class="b b2" pathLength="1" d="M46 28V24M39 24H53M39 24V20M53 24V20"/></g><g fill="var(--i)"><circle class="n n0" cx="32" cy="48" r="4.5"/><circle class="n n1" cx="18" cy="32" r="4"/><circle class="n n1" cx="46" cy="32" r="4"/><circle class="n n2" cx="11" cy="16" r="4"/><circle class="n n2" cx="25" cy="16" r="4"/><circle class="n n2" cx="39" cy="16" r="4"/><circle class="n n2" cx="53" cy="16" r="4"/></g></svg><div class="boot-name">Родословная</div></div></div>
-    </div>
+    <div id="app"></div>
+    <div id="splash" role="status" aria-label="Загрузка"><div class="boot-inner"><div class="boot-logo"><svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--a)"/><g fill="none" stroke="var(--i)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="b b1" pathLength="1" d="M32 43.5V40M18 40H46M18 40V36M46 40V36"/><path class="b b2" pathLength="1" d="M18 28V24M11 24H25M11 24V20M25 24V20"/><path class="b b2" pathLength="1" d="M46 28V24M39 24H53M39 24V20M53 24V20"/></g><g fill="var(--i)"><circle class="n n0" cx="32" cy="48" r="4.5"/><circle class="n n1" cx="18" cy="32" r="4"/><circle class="n n1" cx="46" cy="32" r="4"/><circle class="n n2" cx="11" cy="16" r="4"/><circle class="n n2" cx="25" cy="16" r="4"/><circle class="n n2" cx="39" cy="16" r="4"/><circle class="n n2" cx="53" cy="16" r="4"/></g></svg></div><div class="boot-name">Родословная</div><div class="boot-sub">Семейный архив</div></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

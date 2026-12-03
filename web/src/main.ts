@@ -22,6 +22,25 @@ try {
 
 createApp(App).use(createPinia()).use(router).mount("#app");
 
+/**
+ * The start screen stays until the app has its data, but at least ~1.5 s so the logo animation plays through and
+ * the app does not flash by; then it fades away smoothly. `window.__hideSplash` is called by App.vue.
+ */
+const SPLASH_MIN_MS = 1500;
+let splashGone = false;
+(window as unknown as { __hideSplash: () => void }).__hideSplash = () => {
+  if (splashGone) return;
+  splashGone = true;
+  const el = document.getElementById("splash");
+  if (!el) return;
+  const wait = Math.max(0, SPLASH_MIN_MS - performance.now());
+  setTimeout(() => {
+    el.classList.add("hide");
+    setTimeout(() => el.remove(), 520);
+  }, wait);
+};
+setTimeout(() => (window as unknown as { __hideSplash: () => void }).__hideSplash(), 7000); // never stay forever
+
 // Offline shell: cache the app files so it opens without a connection.
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);

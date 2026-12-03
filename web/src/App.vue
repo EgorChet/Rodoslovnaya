@@ -27,8 +27,13 @@ async function hardReload() {
 
 const showTabs = computed(() => auth.signedIn && route.name !== "login" && route.name !== "who");
 
+function splashDone() {
+  (window as unknown as { __hideSplash?: () => void }).__hideSplash?.();
+}
 onMounted(() => {
-  if (auth.signedIn) void tree.load();
+  if (auth.signedIn) {
+    void tree.load().finally(splashDone);
+  } else splashDone();
 });
 watch(
   () => auth.signedIn,
