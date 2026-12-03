@@ -387,3 +387,6 @@ input, textarea { caret-color: var(--accent); }
   .up-wrap { max-width: 420px; }
   .photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
 }
+@media (min-width: 960px) {
+  .pedigree { max-width: 880px; }
+}
