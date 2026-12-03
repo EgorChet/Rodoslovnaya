@@ -2,10 +2,9 @@
 import { onMounted, ref, watch } from "vue";
 import AvatarEditor from "@/components/AvatarEditor.vue";
 import Icon from "@/components/Icon.vue";
-import PhotoWho from "@/components/PhotoWho.vue";
+import PhotoViewer from "@/components/PhotoViewer.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
-import { askConfirm } from "@/shared/confirm";
-import { hidePhoto, listPhotos, photoUrl, type PhotoRow } from "@/shared/api";
+import { listPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -22,7 +21,6 @@ function asProfile(p: PhotoRow) {
 const photos = ref<PhotoRow[]>([]);
 const thumbs = ref<Record<string, string>>({});
 const open = ref<PhotoRow | null>(null);
-const openUrl = ref("");
 
 async function load() {
   if (auth.demo) return;
@@ -43,32 +41,12 @@ watch(() => props.personId, () => {
   void load();
 });
 
-async function show(p: PhotoRow) {
+function show(p: PhotoRow) {
   open.value = p;
-  openUrl.value = thumbs.value[p.id] ?? "";
-  try {
-    openUrl.value = await photoUrl(await auth.accessToken(), p.path);
-  } catch {
-    /* keep the small one */
-  }
 }
 function whoChanged(p: PhotoRow, c: Partial<PhotoRow>) {
   Object.assign(p, c);
-  if (!p.person_ids.includes(props.personId)) {
-    photos.value = photos.value.filter((x) => x.id !== p.id);
-    open.value = null;
-  }
-}
-const canDelete = (p: PhotoRow) => auth.isAdmin || p.author === auth.actorName;
-async function hide(p: PhotoRow) {
-  if (!(await askConfirm("Удалить это фото?", "Оно пропадёт у всех. Вернуть сможет только администратор."))) return;
-  try {
-    await hidePhoto(await auth.accessToken(), p.id);
-    open.value = null;
-    photos.value = photos.value.filter((x) => x.id !== p.id);
-  } catch {
-    /* ignore */
-  }
+  if (!p.person_ids.includes(props.personId)) photos.value = photos.value.filter((x) => x.id !== p.id);
 }
 </script>
 
@@ -86,23 +64,16 @@ async function hide(p: PhotoRow) {
 
     <PhotoUploader :person-id="personId" style="margin-top: 8px" @done="load" />
 
-    <Transition name="sheet" appear>
-      <div v-if="open" class="lightbox" @click.self="open = null">
-        <div class="lightbox-inner">
-          <img :src="openUrl" :alt="open.caption" />
-          <div class="lightbox-cap">
-            <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
-            <div class="faint">{{ [open.year, open.place, open.album, open.author].filter(Boolean).join(" · ") }}</div>
-            <PhotoWho :photo="open" @changed="(c) => whoChanged(open!, c)" />
-          </div>
-          <div style="display: flex; gap: 8px; margin-top: 8px">
-            <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>
-            <button class="btn" style="flex: 2" @click="asProfile(open)"><Icon name="camera" :size="18" />Сделать фото профиля</button>
-            </div>
-          <button v-if="canDelete(open)" class="btn danger block" style="margin-top: 8px" @click="hide(open)">Удалить фото</button>
-        </div>
-      </div>
-    </Transition>
+    <PhotoViewer
+      v-if="open"
+      :photos="photos"
+      :start-id="open.id"
+      can-profile
+      @close="open = null"
+      @changed="(p, c) => whoChanged(p, c)"
+      @deleted="(id) => (photos = photos.filter((x) => x.id !== id))"
+      @profile="(p) => asProfile(p)"
+    />
     <AvatarEditor v-if="editing" :person-id="personId" :initial="editing" @close="editing = null" />
   </div>
 </template>

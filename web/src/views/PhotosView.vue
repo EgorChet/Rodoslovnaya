@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import PhotoWho from "@/components/PhotoWho.vue";
+import PhotoViewer from "@/components/PhotoViewer.vue";
 import PhotoUploader from "@/components/PhotoUploader.vue";
-import { askConfirm } from "@/shared/confirm";
-import { hidePhoto, listAllPhotos, photoUrl, type PhotoRow } from "@/shared/api";
+import { listAllPhotos, photoUrl, type PhotoRow } from "@/shared/api";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -13,7 +12,6 @@ const photos = ref<PhotoRow[]>([]);
 const thumbs = ref<Record<string, string>>({});
 const album = ref<string | null>(null); // null = all
 const open = ref<PhotoRow | null>(null);
-const openUrl = ref("");
 const loading = ref(true);
 
 async function load() {
@@ -41,25 +39,8 @@ const albums = computed(() => {
 const albumNames = computed(() => albums.value.map((a) => a[0]).filter(Boolean));
 const shown = computed(() => (album.value === null ? photos.value : photos.value.filter((p) => p.album === album.value)));
 
-async function show(p: PhotoRow) {
+function show(p: PhotoRow) {
   open.value = p;
-  openUrl.value = thumbs.value[p.id] ?? "";
-  try {
-    openUrl.value = await photoUrl(await auth.accessToken(), p.path);
-  } catch {
-    /* keep the small one */
-  }
-}
-const canDelete = (p: PhotoRow) => auth.isAdmin || p.author === auth.actorName;
-async function hide(p: PhotoRow) {
-  if (!(await askConfirm("Удалить это фото?", "Оно пропадёт у всех. Вернуть сможет только администратор."))) return;
-  try {
-    await hidePhoto(await auth.accessToken(), p.id);
-    open.value = null;
-    photos.value = photos.value.filter((x) => x.id !== p.id);
-  } catch {
-    /* ignore */
-  }
 }
 </script>
 
@@ -85,21 +66,14 @@ async function hide(p: PhotoRow) {
       </div>
     </template>
 
-    <Transition name="sheet" appear>
-      <div v-if="open" class="lightbox" @click.self="open = null">
-        <div class="lightbox-inner">
-          <img :src="openUrl" :alt="open.caption" />
-          <div class="lightbox-cap">
-            <div v-if="open.caption" style="font-size: 17px">{{ open.caption }}</div>
-            <div class="faint">{{ [open.year, open.place, open.album, open.author].filter(Boolean).join(" · ") }}</div>
-            <PhotoWho :photo="open" :albums="albumNames" @changed="(c) => Object.assign(open!, c)" />
-          </div>
-          <div style="display: flex; gap: 8px; margin-top: 8px">
-            <button class="btn ghost" style="flex: 1" @click="open = null">Закрыть</button>
-            <button v-if="canDelete(open)" class="btn danger" style="flex: 1" @click="hide(open)">Удалить фото</button>
-          </div>
-        </div>
-      </div>
-    </Transition>
+    <PhotoViewer
+      v-if="open"
+      :photos="shown"
+      :start-id="open.id"
+      :albums="albumNames"
+      @close="open = null"
+      @changed="(p, c) => Object.assign(p, c)"
+      @deleted="(id) => (photos = photos.filter((x) => x.id !== id))"
+    />
   </main>
 </template>

@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import Icon from "@/components/Icon.vue";
+import PhotoWho from "@/components/PhotoWho.vue";
+import { hidePhoto, photoUrl, type PhotoRow } from "@/shared/api";
+import { askConfirm } from "@/shared/confirm";
+import { useAuth } from "@/stores/auth";
+
+/** Full-screen gallery: swipe or use the arrows to go through the photos; edit, delete and set as profile photo. */
+const props = defineProps<{ photos: PhotoRow[]; startId: string; albums?: string[]; canProfile?: boolean }>();
+const emit = defineEmits<{ close: []; changed: [PhotoRow, Partial<PhotoRow>]; deleted: [string]; profile: [PhotoRow] }>();
+const auth = useAuth();
+
+const index = ref(Math.max(0, props.photos.findIndex((p) => p.id === props.startId)));
+const cur = computed(() => props.photos[index.value]);
+const urls = ref<Record<string, string>>({});
+const busy = ref(false);
+
+async function ensure(p: PhotoRow | undefined, small = false) {
+  if (!p || urls.value[p.id + (small ? "t" : "")]) return;
+  try {
+    const u = await photoUrl(await auth.accessToken(), small ? p.thumb_path : p.path);
+    urls.value = { ...urls.value, [p.id + (small ? "t" : "")]: u };
+  } catch {
+    /* shown without the picture */
+  }
+}
+watch(
+  index,
+  () => {
+    void ensure(cur.value, true);
+    void ensure(cur.value);
+    void ensure(props.photos[index.value + 1]);
+    void ensure(props.photos[index.value - 1]);
+  },
+  { immediate: true },
+);
+const src = computed(() => (cur.value ? urls.value[cur.value.id] ?? urls.value[cur.value.id + "t"] ?? "" : ""));
+
+function go(d: number) {
+  const n = index.value + d;
+  if (n >= 0 && n < props.photos.length) index.value = n;
+}
+function key(e: KeyboardEvent) {
+  if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "Escape") emit("close");
+}
+onMounted(() => window.addEventListener("keydown", key));
+onBeforeUnmount(() => window.removeEventListener("keydown", key));
+
+// swipe
+let x0 = 0;
+let y0 = 0;
+function down(e: PointerEvent) {
+  x0 = e.clientX;
+  y0 = e.clientY;
+}
+function up(e: PointerEvent) {
+  const dx = e.clientX - x0;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - y0) * 1.5) go(dx < 0 ? 1 : -1);
+}
+
+const canDelete = computed(() => !!cur.value && (auth.isAdmin || cur.value.author === auth.actorName));
+async function remove() {
+  const p = cur.value;
+  if (!p || busy.value) return;
+  if (!(await askConfirm("Удалить это фото?", "Оно пропадёт у всех. Вернуть сможет только администратор."))) return;
+  busy.value = true;
+  try {
+    await hidePhoto(await auth.accessToken(), p.id);
+    const last = props.photos.length <= 1;
+    if (index.value >= props.photos.length - 1) index.value = Math.max(0, index.value - 1);
+    emit("deleted", p.id);
+    if (last) emit("close");
+  } catch {
+    /* ignore */
+  } finally {
+    busy.value = false;
+  }
+}
+// if the list shrinks (photo removed elsewhere), keep the index valid
+watch(
+  () => props.photos.length,
+  (n) => {
+    if (!n) emit("close");
+    else if (index.value >= n) index.value = n - 1;
+  },
+);
+</script>
+
+<template>
+  <Transition name="sheet" appear>
+    <div v-if="cur" class="viewer" role="dialog" aria-modal="true">
+      <div class="viewer-top">
+        <span class="viewer-count">{{ index + 1 }} из {{ photos.length }}</span>
+        <button class="viewer-x" aria-label="Закрыть" @click="emit('close')"><span aria-hidden="true">✕</span><span>Закрыть</span></button>
+      </div>
+
+      <div class="viewer-stage" @pointerdown="down" @pointerup="up">
+        <img v-if="src" :src="src" :alt="cur.caption" draggable="false" />
+        <span v-else class="photo-wait" style="width: 100%; height: 100%"></span>
+        <button v-if="index > 0" class="viewer-arrow left" aria-label="Предыдущее фото" @click.stop="go(-1)"><Icon name="back" :size="26" /></button>
+        <button v-if="index < photos.length - 1" class="viewer-arrow right" aria-label="Следующее фото" @click.stop="go(1)"><Icon name="chevron" :size="26" /></button>
+      </div>
+
+      <div class="viewer-info">
+        <div v-if="cur.caption" style="font-size: 17px; color: #fff">{{ cur.caption }}</div>
+        <div class="faint" style="color: #cfc8ba">{{ [cur.year, cur.place, cur.album, cur.author].filter(Boolean).join(" · ") }}</div>
+        <PhotoWho :photo="cur" :albums="albums" @changed="(c) => emit('changed', cur!, c)" />
+        <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap">
+          <button v-if="canProfile" class="btn" style="flex: 1 1 160px" @click="emit('profile', cur)"><Icon name="camera" :size="18" />Сделать фото профиля</button>
+          <button v-if="canDelete" class="btn danger" style="flex: 1 1 120px" :disabled="busy" @click="remove">Удалить фото</button>
+        </div>
+      </div>
+    </div>
+  </Transition>
+</template>
+
+<style scoped>
+.viewer { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.94); display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
+.viewer-top { display: flex; align-items: center; justify-content: space-between; color: #fff; min-height: 48px; flex: none; }
+.viewer-count { font-weight: 600; }
+.viewer-x { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
+.viewer-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; touch-action: pan-y; user-select: none; }
+.viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.viewer-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
+.viewer-arrow.left { left: 4px; }
+.viewer-arrow.right { right: 4px; }
+.viewer-info { flex: none; max-height: 42dvh; overflow: auto; padding-top: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+</style>
