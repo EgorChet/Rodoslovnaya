@@ -71,7 +71,7 @@ const sectors = computed<Sector[]>(() => {
         if (g <= 2) {
           rot = 0;
           lines = [first, p.surname, year];
-          font = g === 1 ? 14 : 11.5;
+          font = g === 1 ? 11.5 : 10.5;
         } else if (g <= 4) {
           rot = deg + 90;
           if (rot > 90 && rot < 270) rot += 180;
