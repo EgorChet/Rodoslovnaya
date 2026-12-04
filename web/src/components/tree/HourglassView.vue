@@ -26,6 +26,26 @@ const spouseTag = (s: string) => {
   const f = tree.person(s)?.sex === "F";
   return tree.divorced(props.focusId, s) ? (f ? "бывшая жена" : "бывший муж") : f ? "жена" : "муж";
 };
+/** Each marriage with its own children, so it is clear which child is from which wife (or husband). Current marriage first. */
+const marriages = computed(() => {
+  const t = tree.tree;
+  const me = tree.person(props.focusId);
+  if (!t || !me) return [];
+  const out: { fid: string; partner?: string; divorced: boolean; kids: string[] }[] = [];
+  for (const fid of me.spouseFamilyIds) {
+    const f = t.families[fid];
+    if (!f) continue;
+    const partner = f.husbandId === props.focusId ? f.wifeId : f.husbandId;
+    if (!partner && !f.childIds.length) continue;
+    out.push({ fid, partner, divorced: Boolean(f.divorced), kids: f.childIds });
+  }
+  return out.sort((a, b) => Number(a.divorced) - Number(b.divorced));
+});
+const marriageTitle = (m: { partner?: string; divorced: boolean }) => {
+  if (!m.partner) return "Второй родитель не указан";
+  const f = tree.person(m.partner)?.sex === "F";
+  return m.divorced ? (f ? "Бывшая жена" : "Бывший муж") : f ? "Жена" : "Муж";
+};
 const below = computed(() => {
   const levels: string[][] = [];
   let cur = [props.focusId];
@@ -105,22 +125,25 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
       <button v-if="!auth.demo" class="chip-btn" @click="emit('add', focusId, 'child')">+ Ребёнок</button>
     </div>
 
-    <!-- wives and husbands are a separate row with a label, so they are never mistaken for brothers and sisters -->
-    <template v-if="spouses.length">
+    <!-- one block per marriage: the wife (or husband) and her own children below -->
+    <template v-if="marriages.length">
       <div class="hg-line"></div>
-      <div class="hg-label">{{ spouseLabel }}</div>
-      <div class="hg-row wrap">
-        <MiniCard v-for="s in spouses" :id="s" :key="s" small :tag="spouseTag(s)" :ex="tree.divorced(focusId, s)" @click="emit('centre', s)" />
+      <div v-for="m in marriages" :key="m.fid" class="hg-fam" :class="{ ex: m.divorced }">
+        <div class="hg-fam-title">{{ marriageTitle(m) }}</div>
+        <MiniCard v-if="m.partner" :id="m.partner" small :tag="spouseTag(m.partner)" :ex="m.divorced" @click="emit('centre', m.partner)" />
+        <div class="hg-line short"></div>
+        <div class="hg-label">{{ m.kids.length ? `Дети от этого брака (${m.kids.length})` : "Детей в этом браке нет" }}</div>
+        <div v-if="m.kids.length" class="hg-row wrap"><MiniCard v-for="c in m.kids" :id="c" :key="c" small @click="emit('centre', c)" /></div>
       </div>
     </template>
     <button v-else-if="!auth.demo && !tooYoung" class="chip-btn" @click="emit('add', focusId, 'spouse')">+ Супруг(а)</button>
 
-    <template v-for="(lvl, i) in below" :key="i">
+    <template v-for="(lvl, i) in below.slice(1)" :key="i">
       <div class="hg-line"></div>
-      <div class="hg-label">{{ LABELS[i] }} ({{ lvl.length }})</div>
+      <div class="hg-label">{{ LABELS[i + 1] }} ({{ lvl.length }})</div>
       <div class="hg-row wrap"><MiniCard v-for="c in lvl" :id="c" :key="c" small @click="emit('centre', c)" /></div>
     </template>
-    <p v-if="!below.length" class="hg-label" style="margin-top: 14px">Потомков в древе нет</p>
+    <p v-if="!below.length && !marriages.length" class="hg-label" style="margin-top: 14px">Потомков в древе нет</p>
   </div>
 </template>
 
@@ -133,6 +156,12 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
 .hg-gap { width: 82px; }
 .hg-line { width: 2px; height: 18px; background: var(--border); }
 .hg-add { width: 82px; min-height: 96px; border: 2px dashed var(--accent); border-radius: 14px; color: var(--accent); font-weight: 600; font-size: 13px; }
+.hg-fam { width: 100%; max-width: 380px; display: grid; justify-items: center; gap: 8px; padding: 12px 8px 14px; border: 2px solid var(--border); border-radius: 18px; background: var(--surface-alt); }
+.hg-fam + .hg-fam { margin-top: 4px; }
+.hg-fam.ex { border-style: dashed; background: transparent; }
+.hg-fam-title { font-size: 13px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--accent); }
+.hg-fam.ex .hg-fam-title { color: var(--text-muted); }
+.hg-line.short { height: 12px; }
 .hg-more { margin-bottom: 4px; max-width: 100%; white-space: normal; text-align: center; }
 .hg { max-width: 100%; }
 .hg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
