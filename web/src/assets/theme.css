@@ -393,3 +393,5 @@ input, textarea { caret-color: var(--accent); }
 @media (min-width: 960px) {
   .page.narrow { max-width: 680px; }
 }
+.seg.views { margin-bottom: 14px; }
+.seg.views button { font-size: 13px; padding: 0 2px; }
