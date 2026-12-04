@@ -184,7 +184,7 @@ function saved(newId?: string) {
               <PersonRow :id="s" />
               <div class="spouse-line">
                 <span class="status" :class="{ ended: tree.divorced(id, s) }">{{ tree.divorced(id, s) ? "В разводе" : "В браке" }}</span>
-                <span class="faint spouse-when">{{ marriageText(s) ? `Свадьба: ${marriageText(s)}` : "Дата свадьбы не указана" }}</span>
+                <span class="faint spouse-when">{{ marriageText(s) ? `Свадьба: ${marriageText(s)}` : "Дата не указана" }}</span>
                 <button class="mini-btn" @click="marrying = s">Изменить</button>
               </div>
             </div>
