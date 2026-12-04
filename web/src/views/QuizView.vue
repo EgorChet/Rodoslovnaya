@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { beginBusy, endBusy } from "@/shared/busy";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { diffTrees } from "@core/history";
-import { buildQuestions, suggestPlaces, type Question } from "@core/quiz";
+import { buildQuestions, type Question } from "@core/quiz";
 import Avatar from "@/components/Avatar.vue";
 import DateField from "@/components/DateField.vue";
+import QuizPerson from "@/components/QuizPerson.vue";
 import Icon from "@/components/Icon.vue";
 import { bornWord, diedWord, gw, plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
@@ -72,85 +73,39 @@ const partner = computed(() => (q.value?.partnerId ? tree.person(q.value.partner
 
 const CIRCLE = (d: number) => (d <= 1 ? "Ближайшие родные" : d === 2 ? "Бабушки, дедушки, дяди, тёти" : "Более дальние родственники");
 
-// --- answer fields ---
+/** Every open question about the person at the top of the queue, except marriages (those have their own screen). */
+const group = computed(() => (q.value && q.value.type !== "marriage" ? queue.value.filter((x) => x.personId === q.value!.personId && x.type !== "marriage") : []));
+
+// --- the marriage question (the only one that is still asked on its own) ---
 const date = ref("");
 const dateError = ref("");
-const place = ref("");
-const given = ref("");
-const surname = ref("");
 const busy = ref(false);
 const error = ref("");
-const fieldKey = ref(0); // changes with every question so the date field starts empty
-
+const fieldKey = ref(0);
 watch(
   () => q.value?.key,
   () => {
     date.value = "";
     dateError.value = "";
-    place.value = "";
-    given.value = "";
     error.value = "";
     fieldKey.value++;
-    if (q.value && (q.value.type === "father" || q.value.type === "mother")) {
-      const c = tree.person(q.value.personId);
-      surname.value = q.value.type === "father" && c ? c.surname.replace(/(а|ая)$/, "") : "";
-    } else surname.value = "";
   },
   { immediate: true },
 );
-
-/** Places taken from this person's own relatives first (Syktyvkar, not Paris, if their family is from Syktyvkar). */
-const frequentPlaces = computed(() => {
-  if (!tree.tree || !q.value) return [];
-  const seen = new Set<string>();
-  const out: { label: string; value: string }[] = [];
-  for (const full of suggestPlaces(tree.tree, q.value.personId, 14)) {
-    const label = full.split(",")[0].trim();
-    const key = label.toLowerCase();
-    if (!label || seen.has(key) || ["россия", "ссср", "российская империя"].includes(key)) continue;
-    seen.add(key);
-    out.push({ label, value: full });
-  }
-  return out.slice(0, 6);
-});
-
-/** A short reminder of what is already known around this question, so the answer can be worked out ("parents were born in 1961"). */
+/** Years around a marriage, so it can be worked out. */
 const hint = computed(() => {
   const cur = q.value;
-  if (!cur || !tree.tree) return "";
+  if (!cur || cur.type !== "marriage" || !cur.partnerId || !tree.tree) return "";
   const yr = (id?: string) => tree.person(id ?? "")?.birth?.date?.year;
   const first = (id: string) => tree.person(id)?.given.split(" ")[0] ?? "";
-  const bornOf = (id: string) => bornWord(tree.person(id)?.sex).toLowerCase();
   const parts: string[] = [];
-  if (cur.type === "birth") {
-    const [f, m] = tree.fatherMother(cur.personId);
-    if (yr(f)) parts.push(`отец родился в ${yr(f)}`);
-    if (yr(m)) parts.push(`мать в ${yr(m)}`);
-    for (const s of tree.siblings(cur.personId).filter((x) => yr(x)).slice(0, 2)) parts.push(`${first(s)} (брат или сестра) в ${yr(s)}`);
-    const kid = tree.children(cur.personId).map(yr).filter(Boolean).sort()[0];
-    if (kid) parts.push(`старший ребёнок в ${kid}`);
-  } else if (cur.type === "death") {
-    const b = yr(cur.personId);
-    if (b) parts.push(`${bornOf(cur.personId)} в ${b}`);
-    const kid = tree.children(cur.personId).map(yr).filter(Boolean).sort().pop();
-    if (kid) parts.push(`младший ребёнок родился в ${kid}`);
-  } else if (cur.type === "marriage" && cur.partnerId) {
-    if (yr(cur.personId)) parts.push(`${first(cur.personId)} ${bornOf(cur.personId)} в ${yr(cur.personId)}`);
-    if (yr(cur.partnerId)) parts.push(`${first(cur.partnerId)} в ${yr(cur.partnerId)}`);
-    const common = tree.children(cur.personId).filter((c) => tree.parents(c).includes(cur.partnerId!)).map(yr).filter(Boolean).sort()[0];
-    if (common) parts.push(`первый общий ребёнок в ${common}`);
-  }
+  if (yr(cur.personId)) parts.push(`${first(cur.personId)} ${bornWord(tree.person(cur.personId)?.sex).toLowerCase()} в ${yr(cur.personId)}`);
+  if (yr(cur.partnerId)) parts.push(`${first(cur.partnerId)} в ${yr(cur.partnerId)}`);
+  const common = tree.children(cur.personId).filter((c) => tree.parents(c).includes(cur.partnerId!)).map(yr).filter(Boolean).sort()[0];
+  if (common) parts.push(`первый общий ребёнок в ${common}`);
   return parts.length ? `Для ориентира: ${parts.join(", ")}.` : "";
 });
-
-const canSave = computed(() => {
-  const t = q.value?.type;
-  if (!t || busy.value) return false;
-  if (t === "birth" || t === "death" || t === "marriage") return Boolean(date.value) && !dateError.value;
-  if (t === "place") return place.value.trim().length > 1;
-  if (t === "father" || t === "mother") return given.value.trim().length > 1;
-  return false;
-});
+const canSave = computed(() => Boolean(q.value?.type === "marriage" && date.value && !dateError.value && !busy.value));
 
 /** The last saved answer, so it can be taken back with one tap for a few seconds. */
 const lastUndo = ref<{ change: { before: Record<string, unknown>; after: Record<string, unknown> }; personId: string } | null>(null);
@@ -172,78 +127,68 @@ async function undoLast() {
   }
 }
 /** The last "don't know" can be brought back right away. */
-const lastSkipped = ref<string[]>([]);
+const lastSkipped = ref<string[][]>([]);
 function backToSkipped() {
-  const key = lastSkipped.value.pop();
-  if (!key) return;
-  skipped.value = skipped.value.filter((k) => k !== key);
+  const keys = lastSkipped.value.pop();
+  if (!keys) return;
+  skipped.value = skipped.value.filter((k) => !keys.includes(k));
   saveSkip();
   steps.value = Math.max(0, steps.value - 1);
 }
 async function save() {
   const cur = q.value;
-  if (!cur || !canSave.value) return;
+  if (!cur || cur.type !== "marriage" || !cur.partnerId || !canSave.value) return;
   busy.value = true;
   error.value = "";
   const before = tree.snapshot();
   try {
-    if (cur.type === "birth") await tree.patch(cur.personId, { birthDate: date.value });
-    else if (cur.type === "death") await tree.patch(cur.personId, { deathDate: date.value, deceased: true });
-    else if (cur.type === "place") await tree.patch(cur.personId, { birthPlace: place.value.trim() });
-    else if (cur.type === "marriage" && cur.partnerId) await tree.marriage(cur.personId, cur.partnerId, { date: date.value, divorced: tree.divorced(cur.personId, cur.partnerId) });
-    else if (cur.type === "father" || cur.type === "mother") await tree.addRelative(cur.personId, cur.type, { given: given.value.trim(), surname: surname.value.trim() });
+    await tree.marriage(cur.personId, cur.partnerId, { date: date.value, divorced: tree.divorced(cur.personId, cur.partnerId) });
     answered.value++;
     steps.value++;
-    const change = before && tree.tree ? diffTrees(before, tree.tree) : null;
-    clearTimeout(undoTimer);
-    lastUndo.value = change ? { change, personId: cur.personId } : null;
-    undoTimer = setTimeout(() => (lastUndo.value = null), 9000);
+    rememberUndo(before, cur.personId);
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить. Попробуйте ещё раз.";
   } finally {
     busy.value = false;
   }
 }
+function rememberUndo(before: ReturnType<typeof tree.snapshot>, personId: string) {
+  const change = before && tree.tree ? diffTrees(before, tree.tree) : null;
+  clearTimeout(undoTimer);
+  lastUndo.value = change ? { change, personId } : null;
+  undoTimer = setTimeout(() => (lastUndo.value = null), 9000);
+}
+/** The person screen saved: count the answers, remember what was left empty as "don't know", offer undo. */
+function onSaved(r: { change: { before: Record<string, unknown>; after: Record<string, unknown> } | null; filled: number; skipKeys: string[] }) {
+  answered.value += r.filled;
+  steps.value++;
+  if (r.skipKeys.length) {
+    skipped.value = [...skipped.value, ...r.skipKeys];
+    saveSkip();
+  }
+  clearTimeout(undoTimer);
+  const pid = q.value?.personId ?? "";
+  lastUndo.value = r.change ? { change: r.change, personId: pid } : null;
+  undoTimer = setTimeout(() => (lastUndo.value = null), 9000);
+}
+function onSkipAll(keys: string[]) {
+  skipped.value = [...skipped.value, ...keys];
+  lastSkipped.value.push(keys);
+  saveSkip();
+  steps.value++;
+}
 /** "Don't know": remember it and go on. Nothing is written to the tree. */
 function dunno() {
   if (!q.value) return;
   skipped.value = [...skipped.value, q.value.key];
-  lastSkipped.value.push(q.value.key);
+  lastSkipped.value.push([q.value.key]);
   saveSkip();
   steps.value++;
-}
-async function isAlive(yes: boolean) {
-  const cur = q.value;
-  if (!cur) return;
-  if (yes) {
-    dunno(); // nothing to record: simply do not ask again
-    return;
-  }
-  busy.value = true;
-  try {
-    await tree.patch(cur.personId, { deceased: true });
-    answered.value++;
-    steps.value++;
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : "Не удалось сохранить";
-  } finally {
-    busy.value = false;
-  }
 }
 function resetSkipped() {
   skipped.value = [];
   saveSkip();
 }
-
-const QTEXT = (type: string, sex?: string): string =>
-  ({
-    birth: `Когда ${bornWord(sex).toLowerCase()}`,
-    alive: `${gw(sex, "Жив", "Жива", "Жив(а)")} ли сейчас`,
-    death: `Когда ${diedWord(sex).toLowerCase()}`,
-    place: `Где ${bornWord(sex).toLowerCase()}`,
-    father: "Как зовут отца",
-    mother: "Как зовут мать",
-  })[type] ?? "";
 </script>
 
 <template>
@@ -255,7 +200,7 @@ const QTEXT = (type: string, sex?: string): string =>
     <template v-if="!started">
       <div class="card" style="line-height: 1.55">
         <p style="margin: 0 0 10px">Я буду задавать короткие вопросы о ваших родных, <b>сначала о самых близких</b>. Ответы сразу попадают в древо.</p>
-        <p class="quiz-note" style="margin: 0">Не знаете или не уверены? <b>Нажмите «Не знаю, дальше»</b> и идите к следующему вопросу. Это нормально, угадывать не нужно.</p>
+        <p class="quiz-note" style="margin: 0">Не знаете или не уверены? <b>Оставьте поле пустым и нажмите «Не знаю»</b>, и идите дальше. Это нормально, угадывать не нужно.</p>
       </div>
       <button class="btn block" style="margin-top: 16px" @click="begin">Начать</button>
     </template>
@@ -274,7 +219,13 @@ const QTEXT = (type: string, sex?: string): string =>
           <span v-else>Близкие закончились</span>
         </div>
 
-        <div class="card quiz-card">
+        <!-- a person: all their questions on one screen -->
+        <div v-if="q.type !== 'marriage'" class="card quiz-card">
+          <QuizPerson :key="q.personId" :person-id="q.personId" :questions="group" @saved="onSaved" @skip-all="onSkipAll" />
+        </div>
+
+        <!-- a marriage: its own question -->
+        <div v-else class="card quiz-card">
           <div class="quiz-who">
             <Avatar :person="person" big />
             <div class="main">
@@ -282,44 +233,16 @@ const QTEXT = (type: string, sex?: string): string =>
               <div class="meta">{{ tree.relation(person.id) || "Родственник" }}<span v-if="tree.years(person.id)"> · {{ tree.years(person.id) }}</span></div>
             </div>
           </div>
-
-          <h2 class="quiz-q">
-            <template v-if="q.type === 'marriage'">Когда поженились {{ tree.name(person.id) }} и {{ partner ? tree.name(partner.id) : "" }}?</template>
-            <template v-else-if="q.type === 'alive'">{{ QTEXT("alive", person.sex) }} {{ tree.name(person.id) }}?</template>
-            <template v-else>{{ QTEXT(q.type, person.sex) }} {{ tree.name(person.id) }}?</template>
-          </h2>
-
-          <!-- by question type -->
-          <DateField v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" :key="fieldKey" v-model="date" label="Дата" @error="(m) => (dateError = m)" />
-          <p v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" class="faint" style="margin: 2px 0 0">Не уверены в дате? Выберите «примерно».</p>
+          <h2 class="quiz-q">Когда поженились {{ tree.name(person.id) }} и {{ partner ? tree.name(partner.id) : "" }}?</h2>
+          <DateField :key="fieldKey" v-model="date" label="Дата" @error="(m) => (dateError = m)" />
+          <p class="faint" style="margin: 2px 0 0">Не уверены в дате? Выберите «примерно».</p>
           <p v-if="hint" class="quiz-hint">{{ hint }}</p>
-
-          <template v-if="q.type === 'place'">
-            <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Город, село" />
-            <div v-if="frequentPlaces.length" class="tag-chips">
-              <button v-for="pl in frequentPlaces" :key="pl.value" type="button" class="chip-btn" @click="place = pl.value">{{ pl.label }}</button>
-            </div>
-          </template>
-
-          <template v-if="q.type === 'father' || q.type === 'mother'">
-            <label class="label">Имя и отчество</label>
-            <input v-model="given" class="input" maxlength="80" autocomplete="off" placeholder="Например: Иван Петрович" />
-            <label class="label">Фамилия</label>
-            <input v-model="surname" class="input" maxlength="80" autocomplete="off" />
-          </template>
-
-          <div v-if="q.type === 'alive'" class="quiz-yn">
-            <button class="btn" :disabled="busy" @click="isAlive(true)">{{ gw(person?.sex, "Да, жив", "Да, жива", "Да, жив(а)") }}</button>
-            <button class="btn ghost" :disabled="busy" @click="isAlive(false)">{{ gw(person?.sex, "Нет, умер", "Нет, умерла", "Нет, умер(ла)") }}</button>
-          </div>
-
           <p v-if="error" class="err">{{ error }}</p>
-
-          <button v-if="q.type !== 'alive'" class="btn block" style="margin-top: 14px" :disabled="!canSave" @click="save">{{ busy ? "Сохраняем…" : "Сохранить и дальше" }}</button>
+          <button class="btn block" style="margin-top: 14px" :disabled="!canSave" @click="save">{{ busy ? "Сохраняем…" : "Сохранить и дальше" }}</button>
           <button class="btn ghost block quiz-dunno" :disabled="busy" @click="dunno">Не знаю, дальше</button>
         </div>
         <button v-if="lastSkipped.length" class="link-back" style="margin-left: 4px" @click="backToSkipped">← Вернуться к вопросу, который пропустили</button>
-        <p class="quiz-note" style="margin: 10px 4px 0">Не уверены? Просто нажмите «Не знаю, дальше». Это нормально.</p>
+        <p class="quiz-note" style="margin: 10px 4px 0">Не уверены? Оставьте поле пустым или нажмите «Не знаю». Это нормально.</p>
         <div class="quiz-foot">
           <span>Ответили: {{ answered }}</span>
           <span v-if="skipped.length">Пропущено: {{ skipped.length }}</span>
