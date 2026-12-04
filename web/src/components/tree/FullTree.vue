@@ -74,6 +74,14 @@ function fit() {
   tx.value = (el.clientWidth - W.value * s.value) / 2;
   ty.value = (el.clientHeight - H.value * s.value) / 2;
 }
+/** First view: readable (fits the width), the person in the middle of the screen; scroll up and down for the rest. */
+function fitWidth() {
+  const el = stage.value;
+  if (!el) return;
+  s.value = Math.min(1, Math.max(MIN, (el.clientWidth - 24) / W.value));
+  tx.value = 12;
+  ty.value = el.clientHeight / 2 - (H.value * s.value) / 2;
+}
 function zoomAt(k: number, cx: number, cy: number) {
   const ns = Math.min(MAX, Math.max(MIN, s.value * k));
   const f = ns / s.value;
@@ -134,9 +142,9 @@ function tap(id: string) {
   if (moved < 8) selected.value = id;
 }
 
-const onResize = () => void nextTick(fit);
+const onResize = () => void nextTick(fitWidth);
 onMounted(() => {
-  fit();
+  fitWidth();
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onResize);
 });
@@ -154,7 +162,7 @@ const sexOf = (id: string) => tree.person(id)?.sex ?? "U";
       <span class="ft-spacer"></span>
       <button class="ft-btn" aria-label="Уменьшить" @click="zoomCentre(0.8)"><Icon name="minus" :size="20" /></button>
       <button class="ft-btn" aria-label="Увеличить" @click="zoomCentre(1.25)"><Icon name="plus" :size="20" /></button>
-      <button class="ft-btn wide" @click="fit"><Icon name="expand" :size="20" />Всё</button>
+      <button class="ft-btn wide" @click="fit"><Icon name="expand" :size="20" />Всё сразу</button>
     </div>
 
     <div ref="stage" class="ft-stage" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @wheel="wheel">
@@ -180,7 +188,7 @@ const sexOf = (id: string) => tree.person(id)?.sex ?? "U";
       <button class="btn" @click="emit('open', selected)">Открыть</button>
       <button v-if="selected !== focusId" class="btn ghost" @click="emit('centre', selected)">Древо от него</button>
     </div>
-    <div v-else class="ft-hint">Двигайте пальцем, приближайте двумя пальцами. Кнопка «Всё» вернёт всё древо на экран.</div>
+    <div v-else class="ft-hint">Двигайте пальцем, приближайте двумя пальцами. Кнопка «Всё сразу» покажет всё древо целиком, но мелко.</div>
   </div>
 </template>
 
