@@ -55,7 +55,9 @@ window.addEventListener("vite:preloadError", (e) => {
   } catch {
     /* ignore */
   }
-  location.reload();
+  // a page file of the old build is gone after a deploy: reload, but never in the middle of an upload or a form
+  const reloadWhenIdle = () => (busy() ? void setTimeout(reloadWhenIdle, 1500) : location.reload());
+  reloadWhenIdle();
 });
 
 // An installed copy keeps its old files for a while. On every start and every return to the app, ask the server which
@@ -63,7 +65,7 @@ window.addEventListener("vite:preloadError", (e) => {
 let hiddenAt = 0;
 let awayFor = 0; // how long the app was in the background before coming back
 /** True while someone is in the middle of something: an open form or photo, or typing. Never reload then. */
-const busy = () => Boolean(document.querySelector(".sheet-back, .viewer, .av-lb, .lightbox, input:focus, textarea:focus"));
+const busy = () => Boolean(document.querySelector(".sheet-back, .viewer, .av-lb, .lightbox, input:focus, textarea:focus")) || ((window as unknown as { __rodoBusy?: number }).__rodoBusy ?? 0) > 0;
 /**
  * `manual` is a deliberate refresh (pull down). Otherwise a new version is applied only when it cannot disturb anyone:
  * right after the app is opened, or after it was away for a long time. In the middle of use only a small bar appears.

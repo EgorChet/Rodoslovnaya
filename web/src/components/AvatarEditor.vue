@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import Icon from "@/components/Icon.vue";
 import { listPhotos, photoUrl, uploadPhotoFile, type PhotoRow } from "@/shared/api";
 import { askConfirm } from "@/shared/confirm";
+import { beginBusy, endBusy } from "@/shared/busy";
 import { shrink } from "@/shared/image";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -149,6 +150,7 @@ function close() {
 async function save() {
   if (busy.value || !img.value) return;
   busy.value = true;
+  beginBusy();
   error.value = "";
   try {
     const out = 720;
@@ -172,6 +174,7 @@ async function save() {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить";
   } finally {
     busy.value = false;
+    endBusy();
   }
 }
 async function removeAvatar() {

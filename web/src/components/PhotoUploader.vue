@@ -4,6 +4,7 @@ import AlbumPicker from "@/components/AlbumPicker.vue";
 import Icon from "@/components/Icon.vue";
 import PeopleTagger from "@/components/PeopleTagger.vue";
 import { addPhotoRow, uploadPhotoFile } from "@/shared/api";
+import { beginBusy, endBusy } from "@/shared/busy";
 import { shrink } from "@/shared/image";
 import { useAuth } from "@/stores/auth";
 
@@ -129,6 +130,7 @@ async function upload() {
     return;
   }
   busy.value = true;
+  beginBusy();
   error.value = "";
   progress.value = 0;
   failed.value = 0;
@@ -163,6 +165,7 @@ async function upload() {
   }
   items.value = left;
   busy.value = false;
+  endBusy();
   if (okCount) emit("done", okCount);
   if (left.length) error.value = `Не загрузилось: ${left.length}. Проверьте интернет и нажмите «Загрузить» ещё раз.`;
   else reset();
