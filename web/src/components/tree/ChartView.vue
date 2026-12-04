@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { ancestorDepth } from "@core/events";
 import Icon from "@/components/Icon.vue";
+import { plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -15,8 +17,13 @@ const auth = useAuth();
 
 /** A phone fits 3 generations of the chart; a big screen fits more. */
 const wide = typeof window !== "undefined" && window.matchMedia("(min-width: 960px)").matches;
-const choices = wide ? [3, 4, 5] : [2, 3];
-const gens = ref(wide ? 4 : 3); // generations to the right of the person
+const CAP = wide ? 5 : 3;
+/** How many generations of ancestors this person really has (at least 1), never more than the screen fits. */
+const limit = computed(() => Math.max(1, Math.min(CAP, tree.tree ? ancestorDepth(tree.tree, props.focusId) : 1)));
+/** Up to three choices ending at the limit; nothing to choose when there is only one. */
+const choices = computed(() => [limit.value - 2, limit.value - 1, limit.value].filter((n) => n >= 1));
+const gens = ref(limit.value); // generations to the right of the person
+watch(limit, (l) => (gens.value = l), { immediate: true });
 const zoom = ref(1);
 const BW = 76; // card width (narrow, so 4 generations fit a phone screen)
 const BH = 50; // card height
@@ -98,8 +105,9 @@ const sexOf = (id: string) => tree.person(id)?.sex ?? "U";
 <template>
   <div>
     <div class="ch-bar">
-      <span class="ch-cap">Поколений:</span>
-      <div class="seg" style="flex: 1; min-width: 0">
+      <span v-if="choices.length > 1" class="ch-cap">Поколений:</span>
+      <span v-else class="ch-cap" style="flex: 1">Предков: {{ gens }} {{ plural(gens, "поколение", "поколения", "поколений") }}</span>
+      <div v-if="choices.length > 1" class="seg" style="flex: 1; min-width: 0">
         <button v-for="n in choices" :key="n" :class="{ on: gens === n }" @click="gens = n">{{ n }}</button>
       </div>
       <button class="ch-zoom" aria-label="Уменьшить" @click="zoomBy(0.8)"><Icon name="minus" :size="20" /></button>

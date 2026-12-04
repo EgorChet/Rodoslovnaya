@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { ancestorDepth } from "@core/events";
 import Icon from "@/components/Icon.vue";
+import { plural } from "@/shared/format";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -15,8 +17,12 @@ const auth = useAuth();
 
 /** A phone fits 4 generations of the fan; a big screen fits more. */
 const wide = typeof window !== "undefined" && window.matchMedia("(min-width: 960px)").matches;
-const choices = wide ? [4, 5, 6] : [3, 4];
-const G = ref(wide ? 5 : 4);
+const CAP = wide ? 6 : 4;
+/** How many generations of ancestors this person really has (at least 1), never more than the screen fits. */
+const limit = computed(() => Math.max(1, Math.min(CAP, tree.tree ? ancestorDepth(tree.tree, props.focusId) : 1)));
+const choices = computed(() => [limit.value - 2, limit.value - 1, limit.value].filter((n) => n >= 1));
+const G = ref(limit.value);
+watch(limit, (l) => (G.value = l), { immediate: true });
 const zoom = ref(1);
 const R = 260;
 const R0 = 40;
@@ -100,8 +106,9 @@ const me = computed(() => tree.person(props.focusId));
 <template>
   <div>
     <div class="fan-bar">
-      <span class="fan-cap">Поколений:</span>
-      <div class="seg" style="flex: 1; min-width: 0">
+      <span v-if="choices.length > 1" class="fan-cap">Поколений:</span>
+      <span v-else class="fan-cap" style="flex: 1">Предков: {{ G }} {{ plural(G, "поколение", "поколения", "поколений") }}</span>
+      <div v-if="choices.length > 1" class="seg" style="flex: 1; min-width: 0">
         <button v-for="n in choices" :key="n" :class="{ on: G === n }" @click="G = n">{{ n }}</button>
       </div>
       <button class="fan-zoom" aria-label="Уменьшить" @click="zoomBy(0.8)"><Icon name="minus" :size="20" /></button>
