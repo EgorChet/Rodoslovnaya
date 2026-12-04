@@ -163,7 +163,9 @@ export const useTree = defineStore("tree", () => {
     return Object.keys(next.persons).find((pid) => !before.has(pid));
   }
   async function marriage(aId: string, bId: string, data: { date?: string; place?: string; divorced?: boolean }) {
-    await mutate(`Свадьба: ${name(aId)} и ${name(bId)}`, aId, (t) => setMarriage(t, aId, bId, data));
+    const was = tree.value ? isDivorced(tree.value, aId, bId) : false;
+    const lead = data.divorced && !was ? "Развод" : !data.divorced && was ? "Брак" : "Свадьба";
+    await mutate(`${lead}: ${name(aId)} и ${name(bId)}`, aId, (t) => setMarriage(t, aId, bId, data));
   }
   const divorced = (aId: string, bId: string) => (tree.value ? isDivorced(tree.value, aId, bId) : false);
   /** The marriage event between two people, if one is recorded. */

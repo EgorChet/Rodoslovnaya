@@ -50,3 +50,25 @@ export function describeChange(before: Record<string, unknown> | null, after: Re
   }
   return res;
 }
+
+export type EntryKind = "edit" | "wed" | "split" | "add" | "del" | "merge" | "undo" | "other";
+type Entry = { summary: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
+const flat = (r: Entry) => describeChange(r.before, r.after).flatMap((c) => c.lines);
+
+/** What kind of change it really was. A "wedding" entry that only marked a divorce is a divorce. */
+export function entryKind(r: Entry): EntryKind {
+  const t = r.summary;
+  if (/^Откат/.test(t)) return "undo";
+  if (/^Развод/.test(t)) return "split";
+  if (/^Свадьба|^Брак/.test(t)) return flat(r).includes("Отмечен развод") ? "split" : "wed";
+  if (/^Правка/.test(t)) return "edit";
+  if (/^Добавлен/.test(t)) return "add";
+  if (/^Удалён/.test(t)) return "del";
+  if (/^Объединение/.test(t)) return "merge";
+  return "other";
+}
+
+/** The title without the leading word: the kind is shown separately, in colour. */
+export function entryTitle(r: Entry): string {
+  return r.summary.replace(/^(Правка|Свадьба|Развод|Брак|Объединение|Откат):\s*/, "");
+}

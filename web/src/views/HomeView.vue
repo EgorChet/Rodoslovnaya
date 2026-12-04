@@ -7,6 +7,7 @@ import Icon from "@/components/Icon.vue";
 import Loader from "@/components/Loader.vue";
 import PersonRow from "@/components/PersonRow.vue";
 import { listHistory, type HistoryRow } from "@/shared/api";
+import { describeChange, entryKind, entryTitle } from "@/shared/changes";
 import { daysText, plural } from "@/shared/format";
 import { applyZoom, hasChosenZoom, markAsked, wasAsked } from "@/shared/textsize";
 import { useAuth } from "@/stores/auth";
@@ -45,6 +46,9 @@ async function loadRecent() {
 onMounted(loadRecent);
 onMounted(() => window.addEventListener("rodoslovnaya:refresh", loadRecent));
 onBeforeUnmount(() => window.removeEventListener("rodoslovnaya:refresh", loadRecent));
+const NEWS_LABEL: Record<string, string> = { edit: "Правка", wed: "Брак", split: "Развод", add: "Добавлен", del: "Удалён", merge: "Объединение", undo: "Откат", other: "Изменение" };
+/** The first one or two lines of what changed ("Место рождения: пусто → Москва"). */
+const newsLines = (h: HistoryRow) => describeChange(h.before, h.after).flatMap((c) => c.lines).slice(0, 2);
 function when(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -159,7 +163,9 @@ function label(u: (typeof upcoming.value)[number]): string {
         <template v-if="recent.length">
           <div class="section-title">Что нового</div>
           <RouterLink v-for="h in recent" :key="h.id" :to="h.person_id ? `/person/${encodeURIComponent(h.person_id)}` : '/history'" class="card news">
-            <div>{{ h.summary }}</div>
+            <div class="news-kind" :class="'k-' + entryKind(h)">{{ NEWS_LABEL[entryKind(h)] }}</div>
+            <div class="news-title">{{ entryTitle(h) }}</div>
+            <div v-for="(l, i) in newsLines(h)" :key="i" class="news-line">{{ l }}</div>
             <div class="faint">{{ h.actor }} · {{ when(h.created_at) }}</div>
           </RouterLink>
           <RouterLink to="/history" class="link-back" style="margin-left: 4px">Вся история изменений</RouterLink>

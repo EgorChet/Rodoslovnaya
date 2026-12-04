@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import { listHistory, type HistoryRow } from "@/shared/api";
-import { describeChange } from "@/shared/changes";
+import { describeChange, entryKind, entryTitle, type EntryKind } from "@/shared/changes";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
 
@@ -43,29 +43,16 @@ async function revert(r: HistoryRow) {
     busy.value = null;
   }
 }
-type Kind = "edit" | "wed" | "add" | "del" | "merge" | "undo" | "other";
-const KINDS: Record<Kind, { label: string; icon: string }> = {
+const KINDS: Record<EntryKind, { label: string; icon: string }> = {
   edit: { label: "Правка", icon: "edit" },
   wed: { label: "Брак", icon: "marriage" },
+  split: { label: "Развод", icon: "close" },
   add: { label: "Добавлен", icon: "plus" },
   del: { label: "Удалён", icon: "trash" },
   merge: { label: "Объединение", icon: "relation" },
   undo: { label: "Откат", icon: "back" },
   other: { label: "Изменение", icon: "clock" },
 };
-/** The kind comes from how the entry starts ("Правка: …", "Свадьба: …", "Добавлен(а) …"). */
-function kindOf(r: HistoryRow): Kind {
-  const t = r.summary;
-  if (/^Откат/.test(t)) return "undo";
-  if (/^Правка/.test(t)) return "edit";
-  if (/^Свадьба/.test(t)) return "wed";
-  if (/^Добавлен/.test(t)) return "add";
-  if (/^Удалён/.test(t)) return "del";
-  if (/^Объединение/.test(t)) return "merge";
-  return "other";
-}
-/** The title without the "Правка: " lead, since the kind is already shown by the icon and colour. */
-const titleOf = (r: HistoryRow) => r.summary.replace(/^(Правка|Свадьба|Объединение|Откат):\s*/, "");
 function dayLabel(iso: string): string {
   const d = new Date(iso);
   const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -100,11 +87,11 @@ const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric"
     <p v-if="error" class="err" role="alert">{{ error }}</p>
     <section v-for="g in groups" :key="g.day">
       <div class="section-title">{{ g.day }}</div>
-      <article v-for="r in g.rows" :key="r.id" class="hist" :class="['k-' + kindOf(r), { rev: r.reverted }]">
-        <span class="hist-ico"><Icon :name="KINDS[kindOf(r)].icon" :size="20" /></span>
+      <article v-for="r in g.rows" :key="r.id" class="hist" :class="['k-' + entryKind(r), { rev: r.reverted }]">
+        <span class="hist-ico"><Icon :name="KINDS[entryKind(r)].icon" :size="20" /></span>
         <div class="hist-body">
-          <div class="hist-kind">{{ KINDS[kindOf(r)].label }}<span v-if="r.reverted"> · откатено</span></div>
-          <div class="hist-title">{{ titleOf(r) }}</div>
+          <div class="hist-kind">{{ KINDS[entryKind(r)].label }}<span v-if="r.reverted"> · откатено</span></div>
+          <div class="hist-title">{{ entryTitle(r) }}</div>
           <div class="hist-meta">{{ r.actor }} · {{ timeOf(r.created_at) }}</div>
           <div v-for="(c, i) in blocks(r)" :key="i" class="chg">
             <b v-if="blocksAll(r) > 1 || (c.who !== 'Семья' && !r.summary.includes(c.who))">{{ c.who }}</b>

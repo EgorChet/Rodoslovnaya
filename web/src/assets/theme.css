@@ -439,3 +439,9 @@ input, textarea { caret-color: var(--accent); }
 .hist.rev .hist-title { text-decoration: line-through; }
 .mini-btn.danger { color: var(--danger); }
 .hist-actions .mini-btn { display: inline-flex; align-items: center; justify-content: center; }
+.news-kind { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--k-other); }
+.news-kind.k-edit { color: var(--k-edit); } .news-kind.k-wed { color: var(--k-wed); } .news-kind.k-add { color: var(--k-add); }
+.news-kind.k-del, .news-kind.k-split { color: var(--k-del); } .news-kind.k-merge { color: var(--k-merge); }
+.news-title { font-weight: 600; margin-top: 1px; }
+.news-line { font-size: 14px; margin-top: 2px; }
+.hist.k-split { --kc: var(--k-del); }
