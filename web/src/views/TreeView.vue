@@ -70,11 +70,14 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
     <h1 class="page-title">Древо</h1>
 
     <div v-if="focusPerson" class="focus-head">
-      <Avatar :person="focusPerson" />
-      <div class="main">
-        <div class="name">{{ tree.name(focusPerson.id) }}</div>
-        <div class="meta">Древо построено от этого человека</div>
-      </div>
+      <RouterLink :to="`/person/${encodeURIComponent(focusPerson.id)}`" class="focus-link">
+        <Avatar :person="focusPerson" />
+        <div class="main">
+          <div class="name">{{ tree.name(focusPerson.id) }}</div>
+          <div class="meta">Открыть страницу</div>
+        </div>
+        <Icon name="chevron" :size="18" />
+      </RouterLink>
       <button v-if="focusId !== tree.rootId" class="mini-btn" @click="go(tree.rootId!)"><Icon name="user" :size="16" /> Ко мне</button>
     </div>
 
