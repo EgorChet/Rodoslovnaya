@@ -59,7 +59,7 @@ async function end() {
       setTimeout(() => (note.value = ""), 1400);
     }
     window.dispatchEvent(new CustomEvent("rodoslovnaya:refresh"));
-    await (window as unknown as { __checkForUpdate?: () => Promise<void> }).__checkForUpdate?.();
+    await (window as unknown as { __checkForUpdate?: (manual?: boolean) => Promise<void> }).__checkForUpdate?.(true);
   } finally {
     refreshing.value = false;
     offset.value = 0;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { askConfirm } from "@/shared/confirm";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import Icon from "@/components/Icon.vue";
 import { listHistory, type HistoryRow } from "@/shared/api";
@@ -43,6 +43,48 @@ async function revert(r: HistoryRow) {
     busy.value = null;
   }
 }
+type Kind = "edit" | "wed" | "add" | "del" | "merge" | "undo" | "other";
+const KINDS: Record<Kind, { label: string; icon: string }> = {
+  edit: { label: "Правка", icon: "edit" },
+  wed: { label: "Брак", icon: "marriage" },
+  add: { label: "Добавлен", icon: "plus" },
+  del: { label: "Удалён", icon: "trash" },
+  merge: { label: "Объединение", icon: "relation" },
+  undo: { label: "Откат", icon: "back" },
+  other: { label: "Изменение", icon: "clock" },
+};
+/** The kind comes from how the entry starts ("Правка: …", "Свадьба: …", "Добавлен(а) …"). */
+function kindOf(r: HistoryRow): Kind {
+  const t = r.summary;
+  if (/^Откат/.test(t)) return "undo";
+  if (/^Правка/.test(t)) return "edit";
+  if (/^Свадьба/.test(t)) return "wed";
+  if (/^Добавлен/.test(t)) return "add";
+  if (/^Удалён/.test(t)) return "del";
+  if (/^Объединение/.test(t)) return "merge";
+  return "other";
+}
+/** The title without the "Правка: " lead, since the kind is already shown by the icon and colour. */
+const titleOf = (r: HistoryRow) => r.summary.replace(/^(Правка|Свадьба|Объединение|Откат):\s*/, "");
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (diff === 0) return "Сегодня";
+  if (diff === 1) return "Вчера";
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+}
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+const groups = computed(() => {
+  const out: { day: string; rows: HistoryRow[] }[] = [];
+  for (const r of rows.value) {
+    const day = dayLabel(r.created_at);
+    const g = out[out.length - 1];
+    if (g && g.day === day) g.rows.push(r);
+    else out.push({ day, rows: [r] });
+  }
+  return out;
+});
 const blocksAll = (r: HistoryRow) => describeChange(r.before, r.after).length;
 const blocks = (r: HistoryRow) => describeChange(r.before, r.after).slice(0, 4);
 const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -56,17 +98,24 @@ const when = (s: string) => new Date(s).toLocaleString("ru-RU", { day: "numeric"
     <p v-if="loading" class="sub pad">Загружаем…</p>
     <p v-else-if="!rows.length" class="sub pad">Пока изменений нет.</p>
     <p v-if="error" class="err" role="alert">{{ error }}</p>
-    <div v-for="r in rows" :key="r.id" class="card" style="margin-top: 8px">
-      <div style="font-weight: 600" :style="{ textDecoration: r.reverted ? 'line-through' : 'none' }">{{ r.summary }}</div>
-      <div class="faint">{{ r.actor }}, {{ when(r.created_at) }}<span v-if="r.reverted"> · откатено</span></div>
-      <div v-for="(c, i) in blocks(r)" :key="i" class="chg">
-        <b v-if="blocksAll(r) > 1 || (c.who !== 'Семья' && !r.summary.includes(c.who))">{{ c.who }}</b>
-        <div v-for="(l, k) in c.lines" :key="k">{{ l }}</div>
-      </div>
-      <div style="display: flex; gap: 8px; margin-top: 8px">
-        <RouterLink v-if="r.person_id && tree.person(r.person_id)" :to="`/person/${encodeURIComponent(r.person_id)}`" class="btn ghost" style="min-height: 40px">Открыть человека</RouterLink>
-        <button v-if="auth.isAdmin && r.before && !r.reverted" class="btn danger" style="min-height: 40px" :disabled="busy === r.id" @click="revert(r)">Откатить</button>
-      </div>
-    </div>
+    <section v-for="g in groups" :key="g.day">
+      <div class="section-title">{{ g.day }}</div>
+      <article v-for="r in g.rows" :key="r.id" class="hist" :class="['k-' + kindOf(r), { rev: r.reverted }]">
+        <span class="hist-ico"><Icon :name="KINDS[kindOf(r)].icon" :size="20" /></span>
+        <div class="hist-body">
+          <div class="hist-kind">{{ KINDS[kindOf(r)].label }}<span v-if="r.reverted"> · откатено</span></div>
+          <div class="hist-title">{{ titleOf(r) }}</div>
+          <div class="hist-meta">{{ r.actor }} · {{ timeOf(r.created_at) }}</div>
+          <div v-for="(c, i) in blocks(r)" :key="i" class="chg">
+            <b v-if="blocksAll(r) > 1 || (c.who !== 'Семья' && !r.summary.includes(c.who))">{{ c.who }}</b>
+            <div v-for="(l, k) in c.lines" :key="k">{{ l }}</div>
+          </div>
+          <div class="hist-actions">
+            <RouterLink v-if="r.person_id && tree.person(r.person_id)" :to="`/person/${encodeURIComponent(r.person_id)}`" class="mini-btn">Открыть</RouterLink>
+            <button v-if="auth.isAdmin && r.before && !r.reverted" class="mini-btn danger" :disabled="busy === r.id" @click="revert(r)">Откатить</button>
+          </div>
+        </div>
+      </article>
+    </section>
   </main>
 </template>

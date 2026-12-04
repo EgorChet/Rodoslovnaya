@@ -60,7 +60,15 @@ window.addEventListener("vite:preloadError", (e) => {
 
 // An installed copy keeps its old files for a while. On every start and every return to the app, ask the server which
 // build is current; if it differs, fetch the fresh page and reload (once), otherwise show an "update" bar.
-async function checkForUpdate() {
+let hiddenAt = 0;
+let awayFor = 0; // how long the app was in the background before coming back
+/** True while someone is in the middle of something: an open form or photo, or typing. Never reload then. */
+const busy = () => Boolean(document.querySelector(".sheet-back, .viewer, .av-lb, .lightbox, input:focus, textarea:focus"));
+/**
+ * `manual` is a deliberate refresh (pull down). Otherwise a new version is applied only when it cannot disturb anyone:
+ * right after the app is opened, or after it was away for a long time. In the middle of use only a small bar appears.
+ */
+async function checkForUpdate(manual = false) {
   if (!import.meta.env.PROD) return;
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: "no-store" });
@@ -82,12 +90,19 @@ async function checkForUpdate() {
     } catch {
       /* ignore */
     }
-    if (!tried) return void (await refresh());
+    const justOpened = performance.now() < 6000;
+    const longAway = awayFor > 15 * 60 * 1000;
+    if (manual || ((justOpened || longAway) && !busy() && !tried)) return void (await refresh());
     if (document.getElementById("update-bar")) return;
     const bar = document.createElement("div");
     bar.id = "update-bar";
     bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:100;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#a3431f;color:#fff;font:600 15px system-ui;display:flex;gap:12px;align-items:center;justify-content:space-between";
     bar.innerHTML = "<span>Вышла новая версия</span>";
+    const later = document.createElement("button");
+    later.textContent = "Позже";
+    later.style.cssText = "min-height:40px;padding:0 12px;border:0;background:transparent;color:#fff;font:600 15px system-ui;margin-left:auto";
+    later.onclick = () => bar.remove();
+    bar.appendChild(later);
     const btn = document.createElement("button");
     btn.textContent = "Обновить";
     btn.style.cssText = "min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#a3431f;font:700 15px system-ui";
@@ -98,8 +113,13 @@ async function checkForUpdate() {
     /* offline or no version file: stay as we are */
   }
 }
-(window as unknown as { __checkForUpdate: () => Promise<void> }).__checkForUpdate = checkForUpdate;
+(window as unknown as { __checkForUpdate: (manual?: boolean) => Promise<void> }).__checkForUpdate = checkForUpdate;
 void checkForUpdate();
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") void checkForUpdate();
+  if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  else {
+    awayFor = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    void checkForUpdate();
+  }
 });

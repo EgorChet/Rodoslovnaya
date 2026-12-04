@@ -420,3 +420,22 @@ input, textarea { caret-color: var(--accent); }
 .spouse-line { display: flex; align-items: center; gap: 8px; margin: 6px 4px 0; }
 .spouse-when { flex: 1; min-width: 0; font-size: 13px; }
 .spouse + .spouse { margin-top: 14px; }
+
+/* ---------- history: colour and icon by kind of change ---------- */
+:root { --k-edit: var(--male); --k-wed: var(--female); --k-add: #3d7a4f; --k-del: #b3402e; --k-merge: #6f4fa0; --k-undo: #7a7266; --k-other: #7a7266; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --k-add: #7fc08f; --k-del: #f0907f; --k-merge: #b79af0; --k-undo: #a89b86; --k-other: #a89b86; } }
+:root[data-theme="dark"] { --k-add: #7fc08f; --k-del: #f0907f; --k-merge: #b79af0; --k-undo: #a89b86; --k-other: #a89b86; }
+.hist { --kc: var(--k-other); display: flex; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: var(--radius, 16px); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--kc); }
+.hist.k-edit { --kc: var(--k-edit); } .hist.k-wed { --kc: var(--k-wed); } .hist.k-add { --kc: var(--k-add); }
+.hist.k-del { --kc: var(--k-del); } .hist.k-merge { --kc: var(--k-merge); } .hist.k-undo { --kc: var(--k-undo); }
+.hist-ico { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--kc); background: color-mix(in srgb, var(--kc) 16%, transparent); }
+.hist-body { min-width: 0; flex: 1; }
+.hist-kind { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--kc); }
+.hist-title { font-weight: 600; font-size: 16px; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; }
+.hist-meta { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.hist .chg { border-top: 0; padding-top: 0; margin-top: 8px; }
+.hist-actions { display: flex; gap: 8px; margin-top: 10px; }
+.hist.rev { opacity: 0.55; }
+.hist.rev .hist-title { text-decoration: line-through; }
+.mini-btn.danger { color: var(--danger); }
+.hist-actions .mini-btn { display: inline-flex; align-items: center; justify-content: center; }
