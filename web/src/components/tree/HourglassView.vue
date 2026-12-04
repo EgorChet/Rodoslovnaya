@@ -52,8 +52,8 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
 
 <template>
   <div class="hg">
-    <button v-if="canMore" class="chip-btn hg-more" @click="up++">▲ Показать ещё поколение предков: {{ UP_LABELS[up + 1] }}</button>
-    <button v-if="up > 2" class="chip-btn hg-more" @click="up = 2">▼ Свернуть дальних предков</button>
+    <button v-if="canMore" class="chip-btn hg-more" @click="up++">▲ Ещё предки: {{ UP_LABELS[up + 1].toLowerCase() }}</button>
+    <button v-if="up > 2" class="chip-btn hg-more" @click="up = 2">▼ Свернуть</button>
     <template v-for="e in extra" :key="e.g">
       <div class="hg-label">{{ UP_LABELS[e.g] }} ({{ e.ids.length }})</div>
       <div class="hg-row wrap"><MiniCard v-for="id in e.ids" :id="id" :key="id" small @click="emit('centre', id)" /></div>
@@ -111,6 +111,7 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
 .hg-gap { width: 82px; }
 .hg-line { width: 2px; height: 18px; background: var(--border); }
 .hg-add { width: 82px; min-height: 96px; border: 2px dashed var(--accent); border-radius: 14px; color: var(--accent); font-weight: 600; font-size: 13px; }
-.hg-more { margin-bottom: 4px; }
+.hg-more { margin-bottom: 4px; max-width: 100%; white-space: normal; text-align: center; }
+.hg { max-width: 100%; }
 .hg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 </style>
