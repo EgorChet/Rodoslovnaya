@@ -16,7 +16,12 @@ const parents = computed(() => tree.fatherMother(props.focusId));
 const grand = computed(() => parents.value.flatMap((p) => (p ? tree.fatherMother(p) : [undefined, undefined])));
 /** Current wife or husband first, former ones after. */
 const spouses = computed(() => [...tree.spouses(props.focusId)].sort((a, b) => Number(tree.divorced(props.focusId, a)) - Number(tree.divorced(props.focusId, b))));
-const spouseLabel = computed(() => (spouses.value.length > 1 ? "Супруги" : tree.person(spouses.value[0])?.sex === "F" ? "Жена" : "Муж"));
+const spouseLabel = computed(() => {
+  if (spouses.value.length > 1) return "Супруги";
+  const s = spouses.value[0];
+  const f = tree.person(s)?.sex === "F";
+  return tree.divorced(props.focusId, s) ? (f ? "Бывшая жена" : "Бывший муж") : f ? "Жена" : "Муж";
+});
 const spouseTag = (s: string) => {
   const f = tree.person(s)?.sex === "F";
   return tree.divorced(props.focusId, s) ? (f ? "бывшая жена" : "бывший муж") : f ? "жена" : "муж";
