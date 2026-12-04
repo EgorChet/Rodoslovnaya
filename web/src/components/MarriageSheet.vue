@@ -53,18 +53,18 @@ async function save() {
     <div v-if="show" class="sheet-back" @click.self="close">
       <form class="sheet" @submit.prevent="save">
         <div class="sheet-grab"></div>
-        <h2>Свадьба</h2>
+        <h2>Брак</h2>
         <p class="sub" style="margin: 0 0 4px">{{ tree.name(personId) }} и {{ tree.name(spouseId) }}</p>
         <template v-if="!auth.isAdmin && !auth.actor">
           <label class="label">Ваше имя</label>
           <input v-model="form.author" class="input" autocomplete="name" />
         </template>
-        <DateField v-model="form.date" label="Дата свадьбы" @error="(m) => (dateError = m)" />
-        <label class="label">Статус</label>
+        <label class="label">Сейчас они</label>
         <div class="seg">
           <button type="button" :class="{ on: !form.divorced }" @click="form.divorced = false">В браке</button>
           <button type="button" :class="{ on: form.divorced }" @click="form.divorced = true">В разводе</button>
         </div>
+        <DateField v-model="form.date" label="Дата свадьбы" @error="(m) => (dateError = m)" />
         <label class="label">Место свадьбы</label>
         <input v-model="form.place" class="input" autocomplete="off" />
         <div v-if="chips.length" class="tag-chips">

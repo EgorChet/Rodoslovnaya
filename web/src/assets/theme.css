@@ -417,3 +417,6 @@ input, textarea { caret-color: var(--accent); }
   .fam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
   .hero-actions { max-width: 460px; }
 }
+.spouse-line { display: flex; align-items: center; gap: 8px; margin: 6px 4px 0; }
+.spouse-when { flex: 1; min-width: 0; font-size: 13px; }
+.spouse + .spouse { margin-top: 14px; }

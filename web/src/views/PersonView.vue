@@ -57,21 +57,6 @@ function marriageText(sp: string): string {
   const m = tree.marriageOf(id.value, sp);
   return m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
 }
-/** One tap (after a confirmation) to mark a couple as divorced, or to undo it. The wedding date and place stay as they are. */
-async function toggleDivorce(sp: string) {
-  const now = tree.divorced(id.value, sp);
-  const names = `${tree.name(id.value)} и ${tree.name(sp)}`;
-  const ok = await askConfirm(now ? "Снять отметку «в разводе»?" : "Отметить развод?", now ? `${names} снова будут показаны как пара в браке.` : `${names}: пара будет показана как «в разводе». Дети остаются в семье.`, now ? "Да, они в браке" : "Да, в разводе");
-  if (!ok) return;
-  try {
-    const m = tree.marriageOf(id.value, sp);
-    await tree.marriage(id.value, sp, { date: m?.date?.text ?? "", place: m?.place ?? "", divorced: !now });
-    saved();
-  } catch (e) {
-    toast.value = e instanceof Error ? e.message : "Не удалось сохранить";
-    setTimeout(() => (toast.value = ""), 3000);
-  }
-}
 /** Children grouped by marriage, so "daughter from the first marriage" and "from the second" stay apart. */
 const childGroups = computed(() => {
   const t = tree.tree;
@@ -84,6 +69,11 @@ const childGroups = computed(() => {
   }
   return out;
 });
+/** Name without the married-name brackets, for short captions. */
+const shortName = (pid: string) => {
+  const q = tree.person(pid);
+  return q ? `${q.given.split(" ")[0]} ${q.surname}`.trim() : "";
+};
 const tab = ref<"family" | "photos" | "notes">("family");
 const menu = ref(false);
 watch(id, () => {
@@ -187,18 +177,15 @@ function saved(newId?: string) {
           <template v-if="!tooYoung">
             <div class="section-title sec">
               <span>{{ p.sex === "F" ? "Муж" : p.sex === "M" ? "Жена" : "Супруг(а)" }}</span>
-              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Добавить</button></span>
+              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Супруг(а)</button></span>
             </div>
             <p v-if="!spouses.length" class="sub" style="margin: 0 4px">Не указан(а).</p>
             <div v-for="s in spouses" :key="s" class="spouse">
               <PersonRow :id="s" />
-              <div class="spouse-meta">
+              <div class="spouse-line">
                 <span class="status" :class="{ ended: tree.divorced(id, s) }">{{ tree.divorced(id, s) ? "В разводе" : "В браке" }}</span>
-                <span v-if="marriageText(s)" class="faint">Свадьба: {{ marriageText(s) }}</span>
-              </div>
-              <div class="spouse-actions">
-                <button class="mini-btn" @click="marrying = s">{{ marriageText(s) ? "Изменить свадьбу" : "+ Дата свадьбы" }}</button>
-                <button v-if="!auth.demo" class="mini-btn" @click="toggleDivorce(s)">{{ tree.divorced(id, s) ? "Снять «в разводе»" : "Отметить развод" }}</button>
+                <span class="faint spouse-when">{{ marriageText(s) ? `Свадьба: ${marriageText(s)}` : "Дата свадьбы не указана" }}</span>
+                <button class="mini-btn" @click="marrying = s">Изменить</button>
               </div>
             </div>
           </template>
@@ -208,12 +195,12 @@ function saved(newId?: string) {
           <template v-if="!tooYoung">
             <div class="section-title sec">
               <span>Дети</span>
-              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'child'">+ Добавить ребёнка</button></span>
+              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'child'">+ Ребёнок</button></span>
             </div>
             <p v-if="!childGroups.length" class="sub" style="margin: 0 4px">Не указаны.</p>
             <template v-for="g in childGroups" :key="g.fid">
               <div v-if="childGroups.length > 1 || g.partner" class="faint" style="margin: 10px 4px 4px">
-                От брака с {{ g.partner ? tree.name(g.partner) : "неизвестным" }}{{ g.divorced ? " (в разводе)" : "" }}
+                Дети от брака: {{ g.partner ? shortName(g.partner) : "второй родитель неизвестен" }}{{ g.divorced ? " · в разводе" : "" }}
               </div>
               <PersonRow v-for="c in g.kids" :id="c" :key="c" />
             </template>
