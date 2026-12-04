@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { beginBusy, endBusy } from "@/shared/busy";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { buildQuestions, suggestPlaces, type Question } from "@core/quiz";
 import Avatar from "@/components/Avatar.vue";
@@ -11,6 +12,9 @@ import { useTree } from "@/stores/tree";
 
 const tree = useTree();
 const auth = useAuth();
+// while the quiz is open the person is in the middle of something: no automatic reload for an update
+onMounted(beginBusy);
+onBeforeUnmount(endBusy);
 const router = useRouter();
 const route = useRoute();
 /** /quiz?person=ID asks only about that one person (and their marriages). */

@@ -96,20 +96,25 @@ async function checkForUpdate(manual = false) {
     const longAway = awayFor > 15 * 60 * 1000;
     if (manual || ((justOpened || longAway) && !busy() && !tried)) return void (await refresh());
     if (document.getElementById("update-bar")) return;
+    // a calm card above the bottom menu: it never covers what is being typed and warns to finish first
     const bar = document.createElement("div");
     bar.id = "update-bar";
-    bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:100;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#a3431f;color:#fff;font:600 15px system-ui;display:flex;gap:12px;align-items:center;justify-content:space-between";
-    bar.innerHTML = "<span>Вышла новая версия</span>";
+    bar.setAttribute("role", "status");
+    bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h,64px) + env(safe-area-inset-bottom,0px) + 10px);z-index:100;padding:12px 14px;border-radius:16px;background:#2b2118;color:#fff;font:15px system-ui;box-shadow:0 8px 28px rgba(0,0,0,.35);display:grid;gap:10px;max-width:520px;margin:0 auto";
+    bar.innerHTML = '<div><b style="font-size:16px">Вышла новая версия</b><div style="opacity:.85;margin-top:2px;line-height:1.35">Сначала закончите то, что делаете: после обновления страница перезагрузится.</div></div>';
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
     const later = document.createElement("button");
     later.textContent = "Позже";
-    later.style.cssText = "min-height:40px;padding:0 12px;border:0;background:transparent;color:#fff;font:600 15px system-ui;margin-left:auto";
+    later.style.cssText = "min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:transparent;color:#fff;font:600 15px system-ui";
     later.onclick = () => bar.remove();
-    bar.appendChild(later);
     const btn = document.createElement("button");
-    btn.textContent = "Обновить";
-    btn.style.cssText = "min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#a3431f;font:700 15px system-ui";
+    btn.textContent = "Обновить сейчас";
+    btn.style.cssText = "min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#e48a62;color:#1b0f08;font:700 15px system-ui";
     btn.onclick = () => void refresh();
-    bar.appendChild(btn);
+    row.appendChild(later);
+    row.appendChild(btn);
+    bar.appendChild(row);
     document.body.appendChild(bar);
   } catch {
     /* offline or no version file: stay as we are */
