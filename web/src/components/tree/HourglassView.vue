@@ -14,7 +14,13 @@ const auth = useAuth();
 
 const parents = computed(() => tree.fatherMother(props.focusId));
 const grand = computed(() => parents.value.flatMap((p) => (p ? tree.fatherMother(p) : [undefined, undefined])));
-const spouses = computed(() => tree.spouses(props.focusId));
+/** Current wife or husband first, former ones after. */
+const spouses = computed(() => [...tree.spouses(props.focusId)].sort((a, b) => Number(tree.divorced(props.focusId, a)) - Number(tree.divorced(props.focusId, b))));
+const spouseLabel = computed(() => (spouses.value.length > 1 ? "Супруги" : tree.person(spouses.value[0])?.sex === "F" ? "Жена" : "Муж"));
+const spouseTag = (s: string) => {
+  const f = tree.person(s)?.sex === "F";
+  return tree.divorced(props.focusId, s) ? (f ? "бывшая жена" : "бывший муж") : f ? "жена" : "муж";
+};
 const below = computed(() => {
   const levels: string[][] = [];
   let cur = [props.focusId];
@@ -47,6 +53,10 @@ const extra = computed(() => {
   return out; // the farthest generation first, as it is drawn from the top
 });
 const canMore = computed(() => up.value < Math.min(depth.value, 6));
+const tooYoung = computed(() => {
+  const y = tree.person(props.focusId)?.birth?.date?.year;
+  return Boolean(y && !tree.person(props.focusId)?.death && new Date().getFullYear() - y < 16);
+});
 const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(Boolean));
 </script>
 
@@ -84,14 +94,21 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
       <button class="hg-add" @click="emit('add', focusId, 'mother')">+ мать</button>
     </div>
 
-    <div class="hg-row mid">
-      <MiniCard :id="focusId" big active />
-      <MiniCard v-for="s in spouses" :id="s" :key="s" :tag="tree.divorced(focusId, s) ? 'в разводе' : tree.person(s)?.sex === 'F' ? 'жена' : 'муж'" @click="emit('centre', s)" />
-    </div>
+    <div class="hg-row mid"><MiniCard :id="focusId" big active /></div>
     <div class="hg-actions">
       <button class="btn" @click="emit('open', focusId)">Открыть страницу</button>
       <button v-if="!auth.demo" class="chip-btn" @click="emit('add', focusId, 'child')">+ Ребёнок</button>
     </div>
+
+    <!-- wives and husbands are a separate row with a label, so they are never mistaken for brothers and sisters -->
+    <template v-if="spouses.length">
+      <div class="hg-line"></div>
+      <div class="hg-label">{{ spouseLabel }}</div>
+      <div class="hg-row wrap">
+        <MiniCard v-for="s in spouses" :id="s" :key="s" small :tag="spouseTag(s)" :ex="tree.divorced(focusId, s)" @click="emit('centre', s)" />
+      </div>
+    </template>
+    <button v-else-if="!auth.demo && !tooYoung" class="chip-btn" @click="emit('add', focusId, 'spouse')">+ Супруг(а)</button>
 
     <template v-for="(lvl, i) in below" :key="i">
       <div class="hg-line"></div>
