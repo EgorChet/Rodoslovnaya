@@ -4,9 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import Avatar from "@/components/Avatar.vue";
 import EditSheet from "@/components/EditSheet.vue";
 import Icon from "@/components/Icon.vue";
-import ChartView from "@/components/tree/ChartView.vue";
 import FamilyCard from "@/components/tree/FamilyCard.vue";
-import FullTree from "@/components/tree/FullTree.vue";
 import FanView from "@/components/tree/FanView.vue";
 import HourglassView from "@/components/tree/HourglassView.vue";
 import TreeList from "@/components/tree/TreeList.vue";
@@ -19,7 +17,6 @@ const router = useRouter();
 
 const VIEWS = [
   { id: "card", label: "Карточка" },
-  { id: "chart", label: "Схема" },
   { id: "fan", label: "Веер" },
   { id: "hourglass", label: "Часы" },
   { id: "list", label: "Список" },
@@ -56,7 +53,6 @@ function openPerson(id: string) {
 }
 
 /** Views that cannot show everything open a small sheet on tap: open the person, or look from them. */
-const full = ref(false);
 const peek = ref<string | null>(null);
 const adding = ref<{ personId: string; mode: "father" | "mother" | "child" | "spouse" } | null>(null);
 const toast = ref("");
@@ -74,7 +70,7 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
 </script>
 
 <template>
-  <main class="page" :class="{ 'tree-wide': view === 'chart' || view === 'fan' }">
+  <main class="page" >
     <h1 class="page-title">Древо</h1>
 
     <div v-if="focusPerson" class="focus-head">
@@ -90,18 +86,14 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
       <button v-for="v in VIEWS" :key="v.id" role="tab" :class="{ on: view === v.id }" :aria-selected="view === v.id" @click="view = v.id">{{ v.label }}</button>
     </div>
 
-    <button v-if="focusId" class="btn ghost block" style="margin-bottom: 14px" @click="full = true"><Icon name="expand" :size="20" />Всё древо на весь экран</button>
-
     <p v-if="!focusId" class="sub">Дерево ещё не загружено.</p>
     <template v-else>
       <FamilyCard v-if="view === 'card'" :key="'c' + focusId" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
-      <ChartView v-else-if="view === 'chart'" :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
       <FanView v-else-if="view === 'fan'" :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
       <HourglassView v-else-if="view === 'hourglass'" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
       <TreeList v-else :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
     </template>
 
-    <FullTree v-if="full && focusId" :focus-id="focusId" @close="full = false" @open="(id) => ((full = false), openPerson(id))" @centre="(id) => ((full = false), go(id))" />
 
     <Transition name="sheet" appear>
       <div v-if="peek && tree.person(peek)" class="sheet-back" @click.self="peek = null">
