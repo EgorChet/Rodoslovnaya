@@ -4,22 +4,18 @@ import { useRoute, useRouter } from "vue-router";
 import Avatar from "@/components/Avatar.vue";
 import EditSheet from "@/components/EditSheet.vue";
 import Icon from "@/components/Icon.vue";
-import FamilyCard from "@/components/tree/FamilyCard.vue";
 import FanView from "@/components/tree/FanView.vue";
 import HourglassView from "@/components/tree/HourglassView.vue";
-import TreeList from "@/components/tree/TreeList.vue";
 import { useTree } from "@/stores/tree";
 
-/** The tree screen: one person in focus, five ways to look at the family. The choice is remembered on this device. */
+/** The tree screen: one person in focus, two ways to look at the family (hourglass and fan). The choice is remembered on this device. */
 const tree = useTree();
 const route = useRoute();
 const router = useRouter();
 
 const VIEWS = [
-  { id: "card", label: "Карточка" },
-  { id: "fan", label: "Веер" },
   { id: "hourglass", label: "Часы" },
-  { id: "list", label: "Список" },
+  { id: "fan", label: "Веер" },
 ] as const;
 type ViewId = (typeof VIEWS)[number]["id"];
 const KEY = "rodoslovnaya.treeview";
@@ -30,7 +26,7 @@ function readView(): ViewId {
   } catch {
     /* ignore */
   }
-  return "card";
+  return "hourglass";
 }
 const view = ref<ViewId>(readView());
 watch(view, (v) => {
@@ -88,10 +84,8 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
 
     <p v-if="!focusId" class="sub">Дерево ещё не загружено.</p>
     <template v-else>
-      <FamilyCard v-if="view === 'card'" :key="'c' + focusId" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
-      <FanView v-else-if="view === 'fan'" :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
-      <HourglassView v-else-if="view === 'hourglass'" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
-      <TreeList v-else :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
+      <HourglassView v-if="view === 'hourglass'" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
+      <FanView v-else :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
     </template>
 
 
