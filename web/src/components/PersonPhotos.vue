@@ -19,6 +19,7 @@ function asProfile(p: PhotoRow) {
 }
 
 const photos = ref<PhotoRow[]>([]);
+const offline = ref(false);
 const thumbs = ref<Record<string, string>>({});
 const open = ref<PhotoRow | null>(null);
 
@@ -31,8 +32,9 @@ async function load() {
       if (thumbs.value[p.id]) continue;
       photoUrl(token, p.thumb_path).then((u) => (thumbs.value = { ...thumbs.value, [p.id]: u })).catch(() => undefined);
     }
+    offline.value = false;
   } catch {
-    photos.value = [];
+    offline.value = true; // keep what is shown; do not claim there are no photos
   }
 }
 onMounted(load);
@@ -55,7 +57,8 @@ function whoChanged(p: PhotoRow, c: Partial<PhotoRow>) {
 <template>
   <div v-if="!auth.demo" class="section">
     <div class="section-title">Фотографии</div>
-    <p v-if="!photos.length" class="faint" style="margin: 0 4px 8px">Фото пока нет. Есть старая фотография? Добавьте: она сожмётся сама.</p>
+    <p v-if="offline && !photos.length" class="err" style="margin: 0 4px 8px">Не удалось загрузить фото. Потяните страницу вниз, чтобы повторить.</p>
+    <p v-else-if="!photos.length" class="faint" style="margin: 0 4px 8px">Фото пока нет. Есть старая фотография? Добавьте: она сожмётся сама.</p>
 
     <div v-if="photos.length" class="photo-grid">
       <button v-for="p in photos" :key="p.id" class="photo" :aria-label="p.caption || 'Фото'" @click="show(p)">

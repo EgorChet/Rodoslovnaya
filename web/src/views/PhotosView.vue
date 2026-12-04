@@ -17,6 +17,7 @@ const view = ref<"all" | "albums">("all");
 const albumQuery = ref("");
 const open = ref<PhotoRow | null>(null);
 const loading = ref(true);
+const loadError = ref(false);
 
 async function load() {
   loading.value = true;
@@ -27,8 +28,10 @@ async function load() {
       if (thumbs.value[p.id]) continue;
       photoUrl(token, p.thumb_path).then((u) => (thumbs.value = { ...thumbs.value, [p.id]: u })).catch(() => undefined);
     }
+    loadError.value = false;
   } catch {
-    photos.value = [];
+    // keep what is already on screen; say clearly that the list could not be refreshed
+    loadError.value = true;
   } finally {
     loading.value = false;
   }
@@ -115,6 +118,10 @@ function show(p: PhotoRow) {
         </button>
 
         <p v-if="loading" class="sub pad">Загружаем…</p>
+        <div v-else-if="loadError && !photos.length" class="card" style="margin-top: 12px">
+          <p class="err" style="margin: 0 0 10px">Не удалось загрузить фото. Проверьте интернет.</p>
+          <button class="btn ghost" @click="load">Повторить</button>
+        </div>
         <p v-else-if="!photos.length" class="sub pad">Фото пока нет. Добавьте первое: оно сожмётся само, и его увидит вся семья.</p>
         <div v-else class="photo-grid" style="margin-top: 12px">
           <button v-for="p in shown" :key="p.id" class="photo" :aria-label="p.caption || 'Фото'" @click="show(p)">
