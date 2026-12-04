@@ -145,12 +145,6 @@ function label(u: (typeof upcoming.value)[number]): string {
           <span><b>Добавьте своё фото</b><br /><span class="faint">Откройте свою страницу и нажмите на камеру на кружке.</span></span>
         </RouterLink>
 
-        <div class="home-actions">
-          <RouterLink :to="`/tree/${encodeURIComponent(tree.rootId ?? '')}`" class="btn"><Icon name="tree" :size="20" />Древо</RouterLink>
-          <RouterLink to="/photos" class="btn ghost"><Icon name="photo" :size="20" />Фото</RouterLink>
-          <RouterLink to="/timeline" class="btn ghost"><Icon name="clock" :size="20" />Лента</RouterLink>
-        </div>
-
         <RouterLink v-if="!auth.demo && quizCount" to="/quiz" class="card quiz-teaser">
           <span class="menu-ico"><Icon name="check" :size="22" /></span>
           <span class="main">
