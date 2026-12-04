@@ -14,11 +14,11 @@ const tree = useTree();
 const auth = useAuth();
 
 const gens = ref(4); // generations above the person
-const zoom = ref(0.75);
-const BW = 104; // card width
-const BH = 52; // card height
-const GAPX = 34; // horizontal gap between generations
-const SLOT = 62; // height of one slot in the outermost generation
+const zoom = ref(1);
+const BW = 76; // card width (narrow, so 4 generations fit a phone screen)
+const BH = 50; // card height
+const GAPX = 18; // horizontal gap between generations
+const SLOT = 56; // height of one slot in the outermost generation
 
 // the person is on the LEFT, ancestors go to the right: the chart is tall, so it scrolls down like a page
 const W = computed(() => (gens.value + 1) * BW + gens.value * GAPX);
@@ -82,6 +82,7 @@ const scroller = ref<HTMLElement | null>(null);
 function centreScroll() {
   const el = scroller.value;
   if (!el) return;
+  zoom.value = Math.min(1.3, (el.clientWidth - 4) / W.value); // fit the chart to the screen width
   el.scrollLeft = 0;
   el.scrollTop = Math.max(0, (H.value * zoom.value) / 2 - el.clientHeight / 2); // the person sits in the vertical middle
 }
@@ -94,8 +95,9 @@ const sexOf = (id: string) => tree.person(id)?.sex ?? "U";
 <template>
   <div>
     <div class="ch-bar">
-      <div class="seg" style="flex: 1">
-        <button v-for="n in [3, 4, 5]" :key="n" :class="{ on: gens === n }" @click="gens = n">{{ n }} поколения</button>
+      <span class="ch-cap">Поколений:</span>
+      <div class="seg" style="flex: 1; min-width: 0">
+        <button v-for="n in [3, 4, 5]" :key="n" :class="{ on: gens === n }" @click="gens = n">{{ n }}</button>
       </div>
       <button class="ch-zoom" aria-label="Уменьшить" @click="zoomBy(0.8)"><Icon name="minus" :size="20" /></button>
       <button class="ch-zoom" aria-label="Увеличить" @click="zoomBy(1.25)"><Icon name="plus" :size="20" /></button>
@@ -136,16 +138,17 @@ const sexOf = (id: string) => tree.person(id)?.sex ?? "U";
 
 <style scoped>
 .ch-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.ch-cap { font-size: 14px; color: var(--text-muted); font-weight: 600; flex: none; }
 .ch-zoom { width: 44px; height: 44px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; flex: none; }
 .ch-scroll { overflow: auto; max-height: 70dvh; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-alt); -webkit-overflow-scrolling: touch; }
 .ch-canvas { position: relative; transform-origin: 0 0; padding: 0; }
 .ch-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
 .ch-lines path { stroke: var(--text-faint); stroke-width: 2; stroke-linejoin: round; }
-.ch-card { position: absolute; display: grid; align-content: center; justify-items: center; padding: 3px 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; text-align: center; line-height: 1.2; }
+.ch-card { position: absolute; display: grid; align-content: center; justify-items: center; padding: 2px 3px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; text-align: center; line-height: 1.2; }
 .ch-card.M { background: var(--male-soft); border-color: transparent; }
 .ch-card.F { background: var(--female-soft); border-color: transparent; }
 .ch-card.me { border: 2px solid var(--accent); }
-.ch-card .n { font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-card .y { font-size: 11px; color: var(--text-muted); }
+.ch-card .n { font-size: 11px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-card .y { font-size: 10px; color: var(--text-muted); }
 .ch-card.hole { background: transparent; border: 2px dashed var(--accent); color: var(--accent); font-weight: 600; font-size: 12px; }
 </style>

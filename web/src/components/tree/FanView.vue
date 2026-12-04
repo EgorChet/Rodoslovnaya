@@ -97,8 +97,9 @@ const me = computed(() => tree.person(props.focusId));
 <template>
   <div>
     <div class="fan-bar">
-      <div class="seg" style="flex: 1">
-        <button v-for="n in [4, 5, 6]" :key="n" :class="{ on: G === n }" @click="G = n">{{ n }} поколений</button>
+      <span class="fan-cap">Поколений:</span>
+      <div class="seg" style="flex: 1; min-width: 0">
+        <button v-for="n in [4, 5, 6]" :key="n" :class="{ on: G === n }" @click="G = n">{{ n }}</button>
       </div>
       <button class="fan-zoom" aria-label="Уменьшить" @click="zoomBy(0.8)"><Icon name="minus" :size="20" /></button>
       <button class="fan-zoom" aria-label="Увеличить" @click="zoomBy(1.25)"><Icon name="plus" :size="20" /></button>
@@ -129,6 +130,7 @@ const me = computed(() => tree.person(props.focusId));
 
 <style scoped>
 .fan-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.fan-cap { font-size: 14px; color: var(--text-muted); font-weight: 600; flex: none; }
 .fan-zoom { width: 44px; height: 44px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; flex: none; }
 .fan-scroll { overflow: auto; max-height: 76dvh; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-alt); -webkit-overflow-scrolling: touch; }
 .fan { display: block; margin: 0 auto; max-width: none; min-width: 100%; }
