@@ -22,8 +22,8 @@ const tree = useTree();
 .mc.M { background: var(--male-soft); border-color: transparent; }
 .mc.F { background: var(--female-soft); border-color: transparent; }
 .mc.active { border: 2px solid var(--accent); }
-.mc.small { width: 80px; padding: 8px 4px; gap: 2px; border-radius: 14px; }
-.mc.small .mc-name { font-size: 12px; }
+.mc.small { width: 82px; padding: 8px 4px; gap: 2px; border-radius: 14px; }
+.mc.small .mc-name { font-size: 11px; overflow-wrap: normal; }
 .mc.small .mc-years { font-size: 11px; }
 .mc.big { width: 150px; padding: 14px 8px; }
 .mc-name { font-weight: 600; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }

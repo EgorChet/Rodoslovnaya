@@ -82,8 +82,8 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
 .hg-row { display: flex; gap: 8px; justify-content: center; align-items: flex-start; max-width: 100%; }
 .hg-row.wrap { flex-wrap: wrap; }
 .hg-row.mid { gap: 12px; }
-.hg-gap { width: 80px; }
+.hg-gap { width: 82px; }
 .hg-line { width: 2px; height: 18px; background: var(--border); }
-.hg-add { width: 80px; min-height: 96px; border: 2px dashed var(--accent); border-radius: 14px; color: var(--accent); font-weight: 600; font-size: 13px; }
+.hg-add { width: 82px; min-height: 96px; border: 2px dashed var(--accent); border-radius: 14px; color: var(--accent); font-weight: 600; font-size: 13px; }
 .hg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 </style>

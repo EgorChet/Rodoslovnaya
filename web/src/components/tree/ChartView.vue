@@ -14,14 +14,15 @@ const tree = useTree();
 const auth = useAuth();
 
 const gens = ref(4); // generations above the person
-const zoom = ref(0.85);
-const CW = 100; // width of one slot
-const BW = 90; // card width
-const BH = 56; // card height
-const GAP = 44; // vertical gap between generations
+const zoom = ref(0.75);
+const BW = 104; // card width
+const BH = 52; // card height
+const GAPX = 34; // horizontal gap between generations
+const SLOT = 62; // height of one slot in the outermost generation
 
-const W = computed(() => 2 ** gens.value * CW);
-const H = computed(() => (gens.value + 1) * (BH + GAP) - GAP);
+// the person is on the LEFT, ancestors go to the right: the chart is tall, so it scrolls down like a page
+const W = computed(() => (gens.value + 1) * BW + gens.value * GAPX);
+const H = computed(() => 2 ** gens.value * SLOT);
 
 interface Node { id: string; gen: number; slot: number; x: number; y: number }
 const grid = computed(() => {
@@ -36,7 +37,7 @@ const grid = computed(() => {
   }
   return rows;
 });
-const pos = (g: number, slot: number) => ({ x: (slot + 0.5) * (W.value / 2 ** g) - BW / 2, y: (gens.value - g) * (BH + GAP) });
+const pos = (g: number, slot: number) => ({ x: g * (BW + GAPX), y: (slot + 0.5) * (H.value / 2 ** g) - BH / 2 });
 
 const nodes = computed<Node[]>(() => {
   const out: Node[] = [];
@@ -63,13 +64,14 @@ const lines = computed(() => {
     row.forEach((id, slot) => {
       if (!id) return;
       const c = pos(g, slot);
-      const cx = c.x + BW / 2;
-      const mid = c.y - GAP / 2;
+      const sx = c.x + BW;
+      const sy = c.y + BH / 2;
+      const mid = sx + GAPX / 2;
       for (const k of [0, 1]) {
         const pid = grid.value[g + 1][slot * 2 + k];
         if (!pid) continue;
         const p = pos(g + 1, slot * 2 + k);
-        d.push(`M${cx} ${c.y} V${mid} H${p.x + BW / 2} V${p.y + BH}`);
+        d.push(`M${sx} ${sy} H${mid} V${p.y + BH / 2} H${p.x}`);
       }
     });
   });
@@ -79,7 +81,9 @@ const lines = computed(() => {
 const scroller = ref<HTMLElement | null>(null);
 function centreScroll() {
   const el = scroller.value;
-  if (el) el.scrollLeft = Math.max(0, (W.value * zoom.value - el.clientWidth) / 2);
+  if (!el) return;
+  el.scrollLeft = 0;
+  el.scrollTop = Math.max(0, (H.value * zoom.value) / 2 - el.clientHeight / 2); // the person sits in the vertical middle
 }
 onMounted(() => void nextTick(centreScroll));
 watch([() => props.focusId, gens], () => void nextTick(centreScroll));

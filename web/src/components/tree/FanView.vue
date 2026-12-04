@@ -17,7 +17,13 @@ const G = ref(5);
 const zoom = ref(1);
 const R = 260;
 const R0 = 40;
-const ring = computed(() => (R - R0) / G.value);
+/** Ring edges: the first ring (parents) is wider so names fit beside the centre circle. */
+const bounds = computed(() => {
+  const b = [R0, R0 + 66];
+  const w = (R - b[1]) / (G.value - 1);
+  for (let g = 2; g <= G.value; g++) b.push(b[1] + (g - 1) * w);
+  return b;
+});
 
 const rows = computed(() => {
   const out: (string | undefined)[][] = [[props.focusId]];
@@ -37,8 +43,8 @@ function wedge(g: number, slot: number): string {
   const n = 2 ** g;
   const a0 = -Math.PI / 2 + (slot * 2 * Math.PI) / n + 0.004;
   const a1 = -Math.PI / 2 + ((slot + 1) * 2 * Math.PI) / n - 0.004;
-  const ri = R0 + (g - 1) * ring.value + 1;
-  const ro = R0 + g * ring.value - 1;
+  const ri = bounds.value[g - 1] + 1;
+  const ro = bounds.value[g] - 1;
   const large = a1 - a0 > Math.PI ? 1 : 0;
   return `M${pt(ro, a0)} A${ro} ${ro} 0 ${large} 1 ${pt(ro, a1)} L${pt(ri, a1)} A${ri} ${ri} 0 ${large} 0 ${pt(ri, a0)} Z`;
 }
@@ -50,7 +56,7 @@ const sectors = computed<Sector[]>(() => {
     const n = 2 ** g;
     rows.value[g].forEach((id, slot) => {
       const am = -Math.PI / 2 + ((slot + 0.5) * 2 * Math.PI) / n;
-      const rm = R0 + (g - 0.5) * ring.value;
+      const rm = (bounds.value[g - 1] + bounds.value[g]) / 2;
       const p = id ? tree.person(id) : undefined;
       const tx = rm * Math.cos(am);
       const ty = rm * Math.sin(am);
@@ -113,7 +119,7 @@ const me = computed(() => tree.person(props.focusId));
           <text v-else-if="s.canAdd" :transform="`translate(${s.tx.toFixed(1)} ${s.ty.toFixed(1)})`" class="plus" text-anchor="middle" dominant-baseline="central" pointer-events="none">+</text>
         </g>
         <g class="centre" @click="emit('pick', focusId)">
-          <circle r="38" :class="me?.sex" />
+          <circle r="40" :class="me?.sex" />
           <text class="lbl" text-anchor="middle" font-size="11"><tspan x="0" dy="-0.4em">{{ me?.given.split(" ")[0] }}</tspan><tspan x="0" dy="1.2em">{{ me?.surname }}</tspan></text>
         </g>
       </svg>
