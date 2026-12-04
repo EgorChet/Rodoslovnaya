@@ -12,6 +12,7 @@ const tree = useTree();
 const auth = useAuth();
 const offset = pullOffset;
 const refreshing = ref(false);
+const note = ref("");
 const THRESHOLD = 64;
 let startY = 0;
 let pulling = false;
@@ -50,6 +51,13 @@ async function end() {
   offset.value = 60;
   try {
     if (!auth.demo) await Promise.all([tree.load(), new Promise((r) => setTimeout(r, 700))]);
+    if (tree.error) {
+      note.value = "Нет связи. Показаны сохранённые данные.";
+      setTimeout(() => (note.value = ""), 3200);
+    } else {
+      note.value = "Обновлено";
+      setTimeout(() => (note.value = ""), 1400);
+    }
     window.dispatchEvent(new CustomEvent("rodoslovnaya:refresh"));
     await (window as unknown as { __checkForUpdate?: () => Promise<void> }).__checkForUpdate?.();
   } finally {
@@ -78,6 +86,7 @@ const node = (from: number) => ({ transform: `scale(${Math.max(0, Math.min(1, (p
 </script>
 
 <template>
+  <div v-if="note" class="ptr-note" role="status">{{ note }}</div>
   <div class="ptr" :class="{ held: pullHeld }" :style="{ transform: `translate(-50%, ${offset / 2 - 28}px) scale(${0.55 + 0.45 * progress})`, opacity: offset > 6 ? 1 : 0 }" aria-hidden="true">
     <svg width="36" height="36" viewBox="0 0 64 64" :class="{ 'logo-anim': refreshing }" fill="none">
       <g stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
@@ -101,6 +110,7 @@ const node = (from: number) => ({ transform: `scale(${Math.max(0, Math.min(1, (p
 <style scoped>
 .ptr { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; z-index: 80; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--shadow); pointer-events: none; transition: opacity 150ms, transform 320ms cubic-bezier(0.23, 1, 0.32, 1); }
 .ptr.held { transition: opacity 150ms; }
+.ptr-note { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); z-index: 85; background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow); white-space: nowrap; }
 .ptr .b { stroke-dasharray: 1; }
 .ptr .n { transform-box: fill-box; transform-origin: center; }
 </style>
