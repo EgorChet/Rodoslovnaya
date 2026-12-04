@@ -93,7 +93,8 @@ export function buildQuestions(tree: Tree, rootId: string, today = new Date()): 
     }
   }
   const name = (q: Question) => tree.persons[q.personId]?.given ?? "";
-  return out.sort((a, b) => a.dist - b.dist || WEIGHT[a.type] - WEIGHT[b.type] || name(a).localeCompare(name(b), "ru"));
+  // closest circle first; inside it all questions about one person together (birth, place, ...), so it does not jump around
+  return out.sort((a, b) => a.dist - b.dist || name(a).localeCompare(name(b), "ru") || a.personId.localeCompare(b.personId) || WEIGHT[a.type] - WEIGHT[b.type]);
 }
 
 /**

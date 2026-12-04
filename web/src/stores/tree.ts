@@ -191,5 +191,14 @@ export const useTree = defineStore("tree", () => {
     await markReverted(await useAuth().accessToken(), row.id);
   }
 
-  return { revert, marriage, marriageOf, divorced, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  /** Take back one change made a moment ago (used by the quiz "Undo"): only the records it touched are put back. */
+  async function undoChange(summary: string, personId: string | null, change: { before: Record<string, unknown>; after: Record<string, unknown> }) {
+    await mutate(summary, personId, (t) => applyBefore(t, change));
+  }
+  /** What a call to `patch`/`addRelative`/`marriage` changed, for undo. */
+  function snapshot(): Tree | null {
+    return tree.value;
+  }
+
+  return { undoChange, snapshot, revert, marriage, marriageOf, divorced, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
 });

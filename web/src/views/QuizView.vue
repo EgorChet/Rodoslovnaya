@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { beginBusy, endBusy } from "@/shared/busy";
 import { RouterLink, useRoute, useRouter } from "vue-router";
+import { diffTrees } from "@core/history";
 import { buildQuestions, suggestPlaces, type Question } from "@core/quiz";
 import Avatar from "@/components/Avatar.vue";
 import DateField from "@/components/DateField.vue";
@@ -113,6 +114,35 @@ const frequentPlaces = computed(() => {
   return out.slice(0, 6);
 });
 
+/** A short reminder of what is already known around this question, so the answer can be worked out ("parents were born in 1961"). */
+const hint = computed(() => {
+  const cur = q.value;
+  if (!cur || !tree.tree) return "";
+  const yr = (id?: string) => tree.person(id ?? "")?.birth?.date?.year;
+  const first = (id: string) => tree.person(id)?.given.split(" ")[0] ?? "";
+  const bornOf = (id: string) => bornWord(tree.person(id)?.sex).toLowerCase();
+  const parts: string[] = [];
+  if (cur.type === "birth") {
+    const [f, m] = tree.fatherMother(cur.personId);
+    if (yr(f)) parts.push(`отец родился в ${yr(f)}`);
+    if (yr(m)) parts.push(`мать в ${yr(m)}`);
+    for (const s of tree.siblings(cur.personId).filter((x) => yr(x)).slice(0, 2)) parts.push(`${first(s)} (брат или сестра) в ${yr(s)}`);
+    const kid = tree.children(cur.personId).map(yr).filter(Boolean).sort()[0];
+    if (kid) parts.push(`старший ребёнок в ${kid}`);
+  } else if (cur.type === "death") {
+    const b = yr(cur.personId);
+    if (b) parts.push(`${bornOf(cur.personId)} в ${b}`);
+    const kid = tree.children(cur.personId).map(yr).filter(Boolean).sort().pop();
+    if (kid) parts.push(`младший ребёнок родился в ${kid}`);
+  } else if (cur.type === "marriage" && cur.partnerId) {
+    if (yr(cur.personId)) parts.push(`${first(cur.personId)} ${bornOf(cur.personId)} в ${yr(cur.personId)}`);
+    if (yr(cur.partnerId)) parts.push(`${first(cur.partnerId)} в ${yr(cur.partnerId)}`);
+    const common = tree.children(cur.personId).filter((c) => tree.parents(c).includes(cur.partnerId!)).map(yr).filter(Boolean).sort()[0];
+    if (common) parts.push(`первый общий ребёнок в ${common}`);
+  }
+  return parts.length ? `Для ориентира: ${parts.join(", ")}.` : "";
+});
+
 const canSave = computed(() => {
   const t = q.value?.type;
   if (!t || busy.value) return false;
@@ -122,11 +152,40 @@ const canSave = computed(() => {
   return false;
 });
 
+/** The last saved answer, so it can be taken back with one tap for a few seconds. */
+const lastUndo = ref<{ change: { before: Record<string, unknown>; after: Record<string, unknown> }; personId: string } | null>(null);
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
+async function undoLast() {
+  const u = lastUndo.value;
+  if (!u) return;
+  lastUndo.value = null;
+  clearTimeout(undoTimer);
+  busy.value = true;
+  try {
+    await tree.undoChange("Откат ответа в квизе", u.personId, u.change);
+    answered.value = Math.max(0, answered.value - 1);
+    steps.value = Math.max(0, steps.value - 1);
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "Не удалось отменить";
+  } finally {
+    busy.value = false;
+  }
+}
+/** The last "don't know" can be brought back right away. */
+const lastSkipped = ref<string[]>([]);
+function backToSkipped() {
+  const key = lastSkipped.value.pop();
+  if (!key) return;
+  skipped.value = skipped.value.filter((k) => k !== key);
+  saveSkip();
+  steps.value = Math.max(0, steps.value - 1);
+}
 async function save() {
   const cur = q.value;
   if (!cur || !canSave.value) return;
   busy.value = true;
   error.value = "";
+  const before = tree.snapshot();
   try {
     if (cur.type === "birth") await tree.patch(cur.personId, { birthDate: date.value });
     else if (cur.type === "death") await tree.patch(cur.personId, { deathDate: date.value, deceased: true });
@@ -135,6 +194,10 @@ async function save() {
     else if (cur.type === "father" || cur.type === "mother") await tree.addRelative(cur.personId, cur.type, { given: given.value.trim(), surname: surname.value.trim() });
     answered.value++;
     steps.value++;
+    const change = before && tree.tree ? diffTrees(before, tree.tree) : null;
+    clearTimeout(undoTimer);
+    lastUndo.value = change ? { change, personId: cur.personId } : null;
+    undoTimer = setTimeout(() => (lastUndo.value = null), 9000);
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить. Попробуйте ещё раз.";
   } finally {
@@ -145,6 +208,7 @@ async function save() {
 function dunno() {
   if (!q.value) return;
   skipped.value = [...skipped.value, q.value.key];
+  lastSkipped.value.push(q.value.key);
   saveSkip();
   steps.value++;
 }
@@ -228,6 +292,7 @@ const QTEXT = (type: string, sex?: string): string =>
           <!-- by question type -->
           <DateField v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" :key="fieldKey" v-model="date" label="Дата" @error="(m) => (dateError = m)" />
           <p v-if="q.type === 'birth' || q.type === 'death' || q.type === 'marriage'" class="faint" style="margin: 2px 0 0">Не уверены в дате? Выберите «примерно».</p>
+          <p v-if="hint" class="quiz-hint">{{ hint }}</p>
 
           <template v-if="q.type === 'place'">
             <input v-model="place" class="input" maxlength="120" autocomplete="off" placeholder="Город, село" />
@@ -253,6 +318,7 @@ const QTEXT = (type: string, sex?: string): string =>
           <button v-if="q.type !== 'alive'" class="btn block" style="margin-top: 14px" :disabled="!canSave" @click="save">{{ busy ? "Сохраняем…" : "Сохранить и дальше" }}</button>
           <button class="btn ghost block quiz-dunno" :disabled="busy" @click="dunno">Не знаю, дальше</button>
         </div>
+        <button v-if="lastSkipped.length" class="link-back" style="margin-left: 4px" @click="backToSkipped">← Вернуться к вопросу, который пропустили</button>
         <p class="quiz-note" style="margin: 10px 4px 0">Не уверены? Просто нажмите «Не знаю, дальше». Это нормально.</p>
         <div class="quiz-foot">
           <span>Ответили: {{ answered }}</span>
@@ -272,6 +338,11 @@ const QTEXT = (type: string, sex?: string): string =>
       </div>
     </template>
     <p v-else class="sub">Загружаем древо…</p>
+
+    <div v-if="lastUndo" class="quiz-undo" role="status">
+      <span>Сохранено</span>
+      <button @click="undoLast">Отменить</button>
+    </div>
   </main>
 </template>
 
@@ -285,5 +356,8 @@ const QTEXT = (type: string, sex?: string): string =>
 .quiz-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .quiz-dunno { margin-top: 8px; }
 .quiz-note { color: var(--text-muted); font-size: 15px; line-height: 1.45; }
+.quiz-hint { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-alt); color: var(--text-muted); font-size: 14px; line-height: 1.4; }
+.quiz-undo { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tab-h) + var(--safe-b) + 12px); max-width: 520px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--text); color: var(--bg); font-weight: 600; z-index: 60; box-shadow: var(--shadow); }
+.quiz-undo button { min-height: 40px; padding: 0 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .quiz-foot { display: flex; gap: 16px; margin: 12px 4px 0; color: var(--text-muted); font-size: 14px; }
 </style>
