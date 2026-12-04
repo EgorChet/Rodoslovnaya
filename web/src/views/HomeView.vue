@@ -154,6 +154,10 @@ function label(u: (typeof upcoming.value)[number]): string {
           <span class="chev"><Icon name="chevron" :size="18" /></span>
         </RouterLink>
 
+        <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
+        <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
+        </div>
+        <div class="home-col">
         <template v-if="recent.length">
           <div class="section-title">Что нового</div>
           <RouterLink v-for="h in recent" :key="h.id" :to="h.person_id ? `/person/${encodeURIComponent(h.person_id)}` : '/history'" class="card news">
@@ -164,11 +168,6 @@ function label(u: (typeof upcoming.value)[number]): string {
           </RouterLink>
           <RouterLink to="/history" class="link-back" style="margin-left: 4px">Вся история изменений</RouterLink>
         </template>
-        </div>
-        <div class="home-col">
-        <div v-if="upcoming.length" class="section-title">Ближайшие даты</div>
-        <PersonRow v-for="(u, i) in upcoming" :id="u.personIds[0]" :key="i" :extra="`${daysText(u.inDays)}: ${label(u)}`" />
-
         </div>
         </div>
       </template>
