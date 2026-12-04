@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
+import { ancestorDepth } from "@core/events";
 import Icon from "@/components/Icon.vue";
 import { useAuth } from "@/stores/auth";
 import { useTree } from "@/stores/tree";
@@ -28,11 +29,36 @@ const below = computed(() => {
   return levels;
 });
 const LABELS = ["Дети", "Внуки", "Правнуки", "Праправнуки"];
+
+// more ancestors on request: great-grandparents, then one more generation each press
+const UP_LABELS: Record<number, string> = { 3: "Прадеды и прабабушки", 4: "Прапрадеды", 5: "Прапрапрадеды", 6: "Ещё дальше" };
+const depth = computed(() => (tree.tree ? ancestorDepth(tree.tree, props.focusId) : 0));
+const up = ref(2);
+watch(() => props.focusId, () => (up.value = 2));
+const extra = computed(() => {
+  const out: { g: number; ids: string[] }[] = [];
+  let level: (string | undefined)[] = grand.value;
+  for (let g = 3; g <= up.value; g++) {
+    const next: (string | undefined)[] = [];
+    for (const id of level) next.push(...(id ? tree.fatherMother(id) : [undefined, undefined]));
+    out.unshift({ g, ids: next.filter((x): x is string => Boolean(x)) });
+    level = next;
+  }
+  return out; // the farthest generation first, as it is drawn from the top
+});
+const canMore = computed(() => up.value < Math.min(depth.value, 6));
 const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(Boolean));
 </script>
 
 <template>
   <div class="hg">
+    <button v-if="canMore" class="chip-btn hg-more" @click="up++">▲ Показать ещё поколение предков: {{ UP_LABELS[up + 1] }}</button>
+    <button v-if="up > 2" class="chip-btn hg-more" @click="up = 2">▼ Свернуть дальних предков</button>
+    <template v-for="e in extra" :key="e.g">
+      <div class="hg-label">{{ UP_LABELS[e.g] }} ({{ e.ids.length }})</div>
+      <div class="hg-row wrap"><MiniCard v-for="id in e.ids" :id="id" :key="id" small @click="emit('centre', id)" /></div>
+      <div class="hg-line"></div>
+    </template>
     <template v-if="hasAbove">
       <template v-if="grand.some(Boolean)">
         <div class="hg-label">Бабушки и дедушки</div>
@@ -85,5 +111,6 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
 .hg-gap { width: 82px; }
 .hg-line { width: 2px; height: 18px; background: var(--border); }
 .hg-add { width: 82px; min-height: 96px; border: 2px dashed var(--accent); border-radius: 14px; color: var(--accent); font-weight: 600; font-size: 13px; }
+.hg-more { margin-bottom: 4px; }
 .hg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 </style>
