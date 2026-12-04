@@ -116,7 +116,7 @@ function label(u: (typeof upcoming.value)[number]): string {
 
     <template v-else>
       <Loader v-if="tree.loading && !tree.tree" />
-      <div v-else-if="tree.error" class="card" style="margin-top: 14px">
+      <div v-else-if="tree.error && !tree.tree" class="card" style="margin-top: 14px">
         <p class="err" style="margin: 0 0 10px">{{ tree.error }}</p>
         <button class="btn ghost" @click="tree.load()">Повторить</button>
       </div>
