@@ -13,7 +13,10 @@ const emit = defineEmits<{ pick: [string]; add: [string, "father" | "mother" | "
 const tree = useTree();
 const auth = useAuth();
 
-const G = ref(5);
+/** A phone fits 4 generations of the fan; a big screen fits more. */
+const wide = typeof window !== "undefined" && window.matchMedia("(min-width: 960px)").matches;
+const choices = wide ? [4, 5, 6] : [3, 4];
+const G = ref(wide ? 5 : 4);
 const zoom = ref(1);
 const R = 260;
 const R0 = 40;
@@ -76,7 +79,7 @@ const sectors = computed<Sector[]>(() => {
           rot = deg + 90;
           if (rot > 90 && rot < 270) rot += 180;
           lines = [first, p.surname];
-          font = g === 3 ? 10 : 8.5;
+          font = (g === 3 ? 10 : 8.5) * (G.value <= 4 ? 1.15 : 1);
         } else {
           rot = deg;
           if (rot > 90 && rot < 270) rot += 180;
@@ -99,7 +102,7 @@ const me = computed(() => tree.person(props.focusId));
     <div class="fan-bar">
       <span class="fan-cap">Поколений:</span>
       <div class="seg" style="flex: 1; min-width: 0">
-        <button v-for="n in [4, 5, 6]" :key="n" :class="{ on: G === n }" @click="G = n">{{ n }}</button>
+        <button v-for="n in choices" :key="n" :class="{ on: G === n }" @click="G = n">{{ n }}</button>
       </div>
       <button class="fan-zoom" aria-label="Уменьшить" @click="zoomBy(0.8)"><Icon name="minus" :size="20" /></button>
       <button class="fan-zoom" aria-label="Увеличить" @click="zoomBy(1.25)"><Icon name="plus" :size="20" /></button>

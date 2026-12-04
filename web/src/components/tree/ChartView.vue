@@ -13,7 +13,10 @@ const emit = defineEmits<{ pick: [string]; add: [string, "father" | "mother" | "
 const tree = useTree();
 const auth = useAuth();
 
-const gens = ref(4); // generations above the person
+/** A phone fits 3 generations of the chart; a big screen fits more. */
+const wide = typeof window !== "undefined" && window.matchMedia("(min-width: 960px)").matches;
+const choices = wide ? [3, 4, 5] : [2, 3];
+const gens = ref(wide ? 4 : 3); // generations to the right of the person
 const zoom = ref(1);
 const BW = 76; // card width (narrow, so 4 generations fit a phone screen)
 const BH = 50; // card height
@@ -97,7 +100,7 @@ const sexOf = (id: string) => tree.person(id)?.sex ?? "U";
     <div class="ch-bar">
       <span class="ch-cap">Поколений:</span>
       <div class="seg" style="flex: 1; min-width: 0">
-        <button v-for="n in [3, 4, 5]" :key="n" :class="{ on: gens === n }" @click="gens = n">{{ n }}</button>
+        <button v-for="n in choices" :key="n" :class="{ on: gens === n }" @click="gens = n">{{ n }}</button>
       </div>
       <button class="ch-zoom" aria-label="Уменьшить" @click="zoomBy(0.8)"><Icon name="minus" :size="20" /></button>
       <button class="ch-zoom" aria-label="Увеличить" @click="zoomBy(1.25)"><Icon name="plus" :size="20" /></button>
