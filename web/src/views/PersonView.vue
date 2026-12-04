@@ -197,7 +197,7 @@ function saved(newId?: string) {
                 <span v-if="marriageText(s)" class="faint">Свадьба: {{ marriageText(s) }}</span>
               </div>
               <div class="spouse-actions">
-                <button class="mini-btn" @click="marrying = s">{{ marriageText(s) ? "Изменить свадьбу" : "Добавить дату свадьбы" }}</button>
+                <button class="mini-btn" @click="marrying = s">{{ marriageText(s) ? "Изменить свадьбу" : "+ Дата свадьбы" }}</button>
                 <button v-if="!auth.demo" class="mini-btn" @click="toggleDivorce(s)">{{ tree.divorced(id, s) ? "Снять «в разводе»" : "Отметить развод" }}</button>
               </div>
             </div>
