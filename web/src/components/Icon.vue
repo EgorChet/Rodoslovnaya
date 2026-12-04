@@ -13,6 +13,8 @@ const PATHS: Record<string, string> = {
   death: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
   marriage: "M9.5 17a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM14.5 17a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  dots: "M5 12h.01M12 12h.01M19 12h.01",
+  share: "M12 16V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6",
   minus: "M5 12h14",
   plus: "M12 5v14M5 12h14",
   edit: "m4 20 4.2-1 10-10a2 2 0 0 0-2.8-2.8l-10 10L4 20ZM14 7l3 3",

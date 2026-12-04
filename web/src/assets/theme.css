@@ -399,3 +399,21 @@ input, textarea { caret-color: var(--accent); }
 .status { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
 .status.ended { background: var(--surface-alt); color: var(--text-muted); }
 .spouse-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 4px 6px; }
+
+/* ---------- person page: calm hero, three tabs ---------- */
+.hero { margin: 4px 0 14px; }
+.hero-top { display: flex; align-items: center; gap: 14px; }
+.hero-av { position: relative; flex: none; }
+.hero-main { min-width: 0; }
+.hero-name { margin: 0; font-size: 26px; line-height: 1.15; }
+.hero-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--text-muted); }
+.hero-facts { margin: 12px 2px 0; display: grid; gap: 4px; line-height: 1.4; }
+.hero-actions { display: grid; grid-template-columns: 1fr 1fr 52px; gap: 8px; margin-top: 14px; }
+.hero-more { padding: 0; }
+.seg.tabs { margin-bottom: 14px; }
+.fam { display: block; }
+.spouse { margin-bottom: 6px; }
+@media (min-width: 960px) {
+  .fam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
+  .hero-actions { max-width: 460px; }
+}

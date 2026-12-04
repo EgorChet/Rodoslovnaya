@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { askConfirm } from "@/shared/confirm";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Relation } from "@core/edit";
 import Icon from "@/components/Icon.vue";
@@ -84,8 +84,19 @@ const childGroups = computed(() => {
   }
   return out;
 });
-const confirmDelete = ref(false);
+const tab = ref<"family" | "photos" | "notes">("family");
+const menu = ref(false);
+watch(id, () => {
+  tab.value = "family";
+  menu.value = false;
+});
+function menuDo(fn: () => void) {
+  menu.value = false;
+  fn();
+}
 async function removePerson() {
+  menu.value = false;
+  if (!(await askConfirm(`Удалить ${tree.name(id.value)}?`, "Связи с родными тоже исчезнут. Откатить можно в «Истории изменений».", "Да, удалить"))) return;
   try {
     await tree.remove(id.value);
     void router.replace("/");
@@ -124,36 +135,45 @@ function saved(newId?: string) {
     <button class="link-back" @click="router.back()"><Icon name="back" :size="20" />Назад</button>
 
     <template v-if="p">
-      <div style="display: flex; align-items: center; gap: 14px; margin: 8px 0 12px">
-        <div style="position: relative; flex: none">
-          <button v-if="p.avatar && !auth.demo" class="avatar-open" :aria-label="`Открыть фото: ${tree.name(id)}`" @click="avatarBig = true"><Avatar :person="p" big /></button>
-          <Avatar v-else :person="p" big />
-          <button v-if="!auth.demo" class="avatar-badge" aria-label="Фото профиля" @click="avatarEdit = true"><Icon name="camera" :size="16" /></button>
-        </div>
-        <div style="min-width: 0">
-          <h1 class="page-title" style="margin: 0; font-size: 26px">{{ tree.name(id) }}</h1>
-          <div class="sub" style="margin-top: 2px">{{ tree.years(id) }}</div>
-          <span v-if="rel" class="chip" style="margin-top: 6px">{{ rel }}</span>
-          <div v-if="!auth.demo"><button class="link-back" style="min-height: 40px" @click="avatarEdit = true"><Icon name="camera" :size="18" />Фото профиля</button></div>
-        </div>
-      </div>
-      <button class="btn block" style="margin-bottom: 16px" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить данные этого человека</button>
-
-      <div class="pv-grid">
-        <div class="pv-1">
-          <div class="card">
-            <div class="sec" style="margin-bottom: 8px">
-              <span class="faint">Даты</span>
-              <button class="mini-btn" @click="sheet = 'edit'">Изменить</button>
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-av">
+            <button v-if="p.avatar && !auth.demo" class="avatar-open" :aria-label="`Открыть фото: ${tree.name(id)}`" @click="avatarBig = true"><Avatar :person="p" big /></button>
+            <Avatar v-else :person="p" big />
+            <button v-if="!auth.demo" class="avatar-badge" aria-label="Фото профиля" @click="avatarEdit = true"><Icon name="camera" :size="16" /></button>
+          </div>
+          <div class="hero-main">
+            <h1 class="page-title hero-name">{{ tree.name(id) }}</h1>
+            <div class="hero-sub">
+              <span v-if="tree.years(id)">{{ tree.years(id) }}</span>
+              <span v-if="rel" class="chip">{{ rel }}</span>
             </div>
-            <div v-if="p.birth" style="margin-bottom: 10px"><div class="faint">{{ bornWord(p.sex) }}</div><div>{{ eventRu(p.birth) }}</div></div>
-            <div v-if="p.death && !p.hideDeath"><div class="faint">{{ diedWord(p.sex) }}</div><div>{{ eventRu(p.death) || "дата неизвестна" }}</div></div>
-            <div v-if="!p.birth && (!p.death || p.hideDeath)" class="sub">Дат пока нет. Нажмите «Изменить», чтобы добавить.</div>
           </div>
         </div>
 
-        <div class="pv-2">
-          <div class="section-title sec">
+        <div class="hero-facts">
+          <div v-if="p.birth"><span class="faint">{{ bornWord(p.sex) }}</span> {{ eventRu(p.birth) }}</div>
+          <div v-if="p.death && !p.hideDeath"><span class="faint">{{ diedWord(p.sex) }}</span> {{ eventRu(p.death) || "дата неизвестна" }}</div>
+          <button v-if="!p.birth && (!p.death || p.hideDeath)" class="link-back" style="min-height: 40px" @click="sheet = 'edit'">Добавить даты</button>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить</button>
+          <RouterLink :to="`/tree/${encodeURIComponent(id)}`" class="btn ghost"><Icon name="tree" :size="20" />В древе</RouterLink>
+          <button class="btn ghost hero-more" aria-label="Ещё" @click="menu = true"><Icon name="dots" :size="22" /></button>
+        </div>
+      </section>
+
+      <div class="seg tabs" role="tablist" aria-label="Разделы страницы">
+        <button role="tab" :class="{ on: tab === 'family' }" :aria-selected="tab === 'family'" @click="tab = 'family'">Семья</button>
+        <button role="tab" :class="{ on: tab === 'photos' }" :aria-selected="tab === 'photos'" @click="tab = 'photos'">Фото</button>
+        <button role="tab" :class="{ on: tab === 'notes' }" :aria-selected="tab === 'notes'" @click="tab = 'notes'">Заметки</button>
+      </div>
+
+      <!-- FAMILY -->
+      <div v-if="tab === 'family'" class="fam">
+        <div>
+          <div class="section-title sec" style="margin-top: 0">
             <span>Родители</span>
             <span class="sec-actions">
               <button v-if="!fatherId" class="mini-btn" @click="sheet = 'father'">+ Отец</button>
@@ -165,74 +185,89 @@ function saved(newId?: string) {
           <p v-if="!fatherId && !motherId" class="sub" style="margin: 0 4px">Не указаны.</p>
 
           <template v-if="!tooYoung">
-          <div class="section-title sec">
-            <span>{{ p.sex === "F" ? "Муж" : p.sex === "M" ? "Жена" : "Супруг(а)" }}</span>
-            <span class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Добавить</button></span>
-          </div>
-          <p v-if="!spouses.length" class="sub" style="margin: 0 4px">Не указан(а).</p>
-          <div v-for="s in spouses" :key="s">
-            <PersonRow :id="s" />
-            <div class="spouse-meta">
-              <span class="status" :class="{ ended: tree.divorced(id, s) }">{{ tree.divorced(id, s) ? "В разводе" : "В браке" }}</span>
-              <span v-if="marriageText(s)" class="faint">Свадьба: {{ marriageText(s) }}</span>
+            <div class="section-title sec">
+              <span>{{ p.sex === "F" ? "Муж" : p.sex === "M" ? "Жена" : "Супруг(а)" }}</span>
+              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Добавить</button></span>
             </div>
-            <div class="spouse-actions">
-              <button class="mini-btn" @click="marrying = s">{{ marriageText(s) ? "Изменить свадьбу" : "Добавить дату свадьбы" }}</button>
-              <button v-if="!auth.demo" class="mini-btn" @click="toggleDivorce(s)">{{ tree.divorced(id, s) ? "Снять «в разводе»" : "Отметить развод" }}</button>
+            <p v-if="!spouses.length" class="sub" style="margin: 0 4px">Не указан(а).</p>
+            <div v-for="s in spouses" :key="s" class="spouse">
+              <PersonRow :id="s" />
+              <div class="spouse-meta">
+                <span class="status" :class="{ ended: tree.divorced(id, s) }">{{ tree.divorced(id, s) ? "В разводе" : "В браке" }}</span>
+                <span v-if="marriageText(s)" class="faint">Свадьба: {{ marriageText(s) }}</span>
+              </div>
+              <div class="spouse-actions">
+                <button class="mini-btn" @click="marrying = s">{{ marriageText(s) ? "Изменить свадьбу" : "Добавить дату свадьбы" }}</button>
+                <button v-if="!auth.demo" class="mini-btn" @click="toggleDivorce(s)">{{ tree.divorced(id, s) ? "Снять «в разводе»" : "Отметить развод" }}</button>
+              </div>
             </div>
-          </div>
-
-          <div class="section-title sec">
-            <span>Дети</span>
-            <span class="sec-actions"><button class="mini-btn" @click="sheet = 'child'">+ Добавить ребёнка</button></span>
-          </div>
-          <p v-if="!childGroups.length" class="sub" style="margin: 0 4px">Не указаны.</p>
-          <template v-for="g in childGroups" :key="g.fid">
-            <div v-if="childGroups.length > 1 || g.partner" class="faint" style="margin: 10px 4px 4px">
-              От брака с {{ g.partner ? tree.name(g.partner) : "неизвестным" }}{{ g.divorced ? " (в разводе)" : "" }}
-            </div>
-            <PersonRow v-for="c in g.kids" :id="c" :key="c" />
           </template>
+        </div>
 
+        <div>
+          <template v-if="!tooYoung">
+            <div class="section-title sec">
+              <span>Дети</span>
+              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'child'">+ Добавить ребёнка</button></span>
+            </div>
+            <p v-if="!childGroups.length" class="sub" style="margin: 0 4px">Не указаны.</p>
+            <template v-for="g in childGroups" :key="g.fid">
+              <div v-if="childGroups.length > 1 || g.partner" class="faint" style="margin: 10px 4px 4px">
+                От брака с {{ g.partner ? tree.name(g.partner) : "неизвестным" }}{{ g.divorced ? " (в разводе)" : "" }}
+              </div>
+              <PersonRow v-for="c in g.kids" :id="c" :key="c" />
+            </template>
           </template>
 
           <template v-if="siblings.length">
             <div class="section-title">Братья и сёстры</div>
             <PersonRow v-for="s in siblings" :id="s" :key="s" />
           </template>
-
-          <RouterLink v-if="quizLeft" :to="`/quiz?person=${encodeURIComponent(id)}`" class="btn ghost block" style="margin-top: 16px"><Icon name="check" :size="20" />Ответить на вопросы об этом человеке ({{ quizLeft }})</RouterLink>
-          <RouterLink :to="`/tree/${encodeURIComponent(id)}`" class="btn ghost block" style="margin-top: 24px"><Icon name="tree" :size="20" />Показать в древе</RouterLink>
-          <button class="btn ghost block" style="margin-top: 8px" @click="share">Отправить ссылку на эту страницу</button>
         </div>
+      </div>
 
-        <div class="pv-3">
-          <template v-if="p.notes.length">
-            <div class="section-title">О человеке</div>
-            <ClampNote v-for="(n, i) in p.notes" :key="i" :text="n" />
-          </template>
-          <PersonPhotos :person-id="id" />
-          <PersonNotes :person-id="id" />
+      <!-- PHOTOS -->
+      <PersonPhotos v-else-if="tab === 'photos'" :person-id="id" />
 
-          <div class="section">
-            <div class="section-title">Ещё</div>
-            <template v-if="auth.isAdmin">
-              <button class="btn ghost block" @click="merging = true">Объединить с дублем</button>
-              <button v-if="!confirmDelete" class="btn danger block" style="margin-top: 8px" @click="confirmDelete = true">Удалить человека</button>
-              <div v-else class="card" style="margin-top: 8px">
-                <p style="margin: 0 0 10px">Удалить {{ tree.name(id) }}? Связи с родными тоже исчезнут (откатить можно в истории).</p>
-                <div style="display: flex; gap: 8px">
-                  <button class="btn danger" style="flex: 1" @click="removePerson">Да, удалить</button>
-                  <button class="btn ghost" style="flex: 1" @click="confirmDelete = false">Отмена</button>
-                </div>
-              </div>
-            </template>
-            <p v-else class="faint" style="margin: 0 4px">Ошиблись? Все изменения записываются в «Историю изменений» («Ещё»), администратор может их отменить.</p>
-          </div>
-        </div>
+      <!-- NOTES -->
+      <div v-else>
+        <template v-if="p.notes.length">
+          <div class="section-title" style="margin-top: 0">О человеке</div>
+          <ClampNote v-for="(n, i) in p.notes" :key="i" :text="n" />
+        </template>
+        <PersonNotes :person-id="id" />
       </div>
     </template>
     <p v-else class="sub" style="margin: 20px 4px">{{ tree.loading ? "Загружаем…" : "Человек не найден." }}</p>
+
+    <!-- the rare actions live here, so the page itself stays calm -->
+    <Transition name="sheet" appear>
+      <div v-if="menu && p" class="sheet-back" @click.self="menu = false">
+        <div class="sheet">
+          <div class="sheet-grab"></div>
+          <h2>{{ tree.name(id) }}</h2>
+          <button v-if="!auth.demo" class="row menu" style="width: 100%; text-align: left" @click="menuDo(() => (avatarEdit = true))">
+            <span class="menu-ico"><Icon name="camera" :size="22" /></span><span class="main"><span class="name">Фото профиля</span><span class="meta">Выбрать или снять, подвинуть в круге</span></span>
+          </button>
+          <button class="row menu" style="width: 100%; text-align: left; margin-top: 8px" @click="menuDo(share)">
+            <span class="menu-ico"><Icon name="share" :size="22" /></span><span class="main"><span class="name">Отправить ссылку</span><span class="meta">Откроется у тех, кто знает пароль</span></span>
+          </button>
+          <button v-if="quizLeft" class="row menu" style="width: 100%; text-align: left; margin-top: 8px" @click="menuDo(() => router.push(`/quiz?person=${encodeURIComponent(id)}`))">
+            <span class="menu-ico"><Icon name="check" :size="22" /></span><span class="main"><span class="name">Ответить на вопросы ({{ quizLeft }})</span><span class="meta">Коротко о том, чего не хватает</span></span>
+          </button>
+          <template v-if="auth.isAdmin">
+            <button class="row menu" style="width: 100%; text-align: left; margin-top: 8px" @click="menuDo(() => (merging = true))">
+              <span class="menu-ico"><Icon name="relation" :size="22" /></span><span class="main"><span class="name">Объединить с дублем</span><span class="meta">Если один человек записан дважды</span></span>
+            </button>
+            <button class="row menu" style="width: 100%; text-align: left; margin-top: 8px" @click="removePerson">
+              <span class="menu-ico" style="color: var(--danger)"><Icon name="trash" :size="22" /></span><span class="main"><span class="name" style="color: var(--danger)">Удалить человека</span><span class="meta">С подтверждением, можно откатить</span></span>
+            </button>
+          </template>
+          <p v-else class="faint" style="margin: 12px 4px 0">Ошиблись? Все изменения записываются в «Историю изменений», администратор может их отменить.</p>
+          <button class="btn ghost block" style="margin-top: 14px" @click="menu = false">Закрыть</button>
+        </div>
+      </div>
+    </Transition>
 
     <EditSheet v-if="sheet && p" :person="p" :mode="sheet" @close="sheet = null" @saved="saved" />
     <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="saved()" />
