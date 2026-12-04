@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from "@/shared/confirm";
 import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Relation } from "@core/edit";
@@ -54,8 +55,22 @@ const avatarBig = ref(false);
 const marrying = ref<string | null>(null);
 function marriageText(sp: string): string {
   const m = tree.marriageOf(id.value, sp);
-  const base = m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
-  return [base, tree.divorced(id.value, sp) ? "в разводе" : ""].filter(Boolean).join(" · ");
+  return m ? [dateRu(m.date), m.place].filter(Boolean).join(", ") : "";
+}
+/** One tap (after a confirmation) to mark a couple as divorced, or to undo it. The wedding date and place stay as they are. */
+async function toggleDivorce(sp: string) {
+  const now = tree.divorced(id.value, sp);
+  const names = `${tree.name(id.value)} и ${tree.name(sp)}`;
+  const ok = await askConfirm(now ? "Снять отметку «в разводе»?" : "Отметить развод?", now ? `${names} снова будут показаны как пара в браке.` : `${names}: пара будет показана как «в разводе». Дети остаются в семье.`, now ? "Да, они в браке" : "Да, в разводе");
+  if (!ok) return;
+  try {
+    const m = tree.marriageOf(id.value, sp);
+    await tree.marriage(id.value, sp, { date: m?.date?.text ?? "", place: m?.place ?? "", divorced: !now });
+    saved();
+  } catch (e) {
+    toast.value = e instanceof Error ? e.message : "Не удалось сохранить";
+    setTimeout(() => (toast.value = ""), 3000);
+  }
 }
 /** Children grouped by marriage, so "daughter from the first marriage" and "from the second" stay apart. */
 const childGroups = computed(() => {
@@ -157,9 +172,14 @@ function saved(newId?: string) {
           <p v-if="!spouses.length" class="sub" style="margin: 0 4px">Не указан(а).</p>
           <div v-for="s in spouses" :key="s">
             <PersonRow :id="s" />
-            <button class="link-back" style="min-height: 40px; margin-left: 6px" @click="marrying = s">
-              {{ marriageText(s) ? `Свадьба: ${marriageText(s)}. Изменить` : "Добавить дату и место свадьбы" }}
-            </button>
+            <div class="spouse-meta">
+              <span class="status" :class="{ ended: tree.divorced(id, s) }">{{ tree.divorced(id, s) ? "В разводе" : "В браке" }}</span>
+              <span v-if="marriageText(s)" class="faint">Свадьба: {{ marriageText(s) }}</span>
+            </div>
+            <div class="spouse-actions">
+              <button class="mini-btn" @click="marrying = s">{{ marriageText(s) ? "Изменить свадьбу" : "Добавить дату свадьбы" }}</button>
+              <button v-if="!auth.demo" class="mini-btn" @click="toggleDivorce(s)">{{ tree.divorced(id, s) ? "Снять «в разводе»" : "Отметить развод" }}</button>
+            </div>
           </div>
 
           <div class="section-title sec">

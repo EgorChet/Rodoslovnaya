@@ -395,3 +395,7 @@ input, textarea { caret-color: var(--accent); }
 }
 .seg.views { margin-bottom: 14px; }
 .seg.views button { font-size: 13px; padding: 0 2px; }
+.spouse-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 6px 0; }
+.status { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.status.ended { background: var(--surface-alt); color: var(--text-muted); }
+.spouse-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 4px 6px; }
