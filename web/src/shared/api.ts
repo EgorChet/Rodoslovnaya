@@ -7,6 +7,8 @@ export const FAMILY_EMAIL = ((import.meta.env.VITE_FAMILY_EMAIL as string | unde
 export const BRANCH_EMAIL = ((import.meta.env.VITE_BRANCH_EMAIL as string | undefined) ?? "sergey@rodoslovnaya.example").toLowerCase();
 /** The person whose descendants that account may edit: Анна Митрофановна Четверикова (Фомцова). */
 export const BRANCH_ROOT = "@I600008@";
+/** The branch editor is always this person (Сергей Борисенков): he is never asked "who are you". */
+export const BRANCH_ME = "@I600036@";
 export const configured = Boolean(URL_BASE && ANON_KEY && ADMIN_EMAIL && FAMILY_EMAIL);
 
 export class ApiError extends Error {

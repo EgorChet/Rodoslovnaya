@@ -4,7 +4,7 @@ import type { PersonPatch, Relation } from "@core/edit";
 import { childrenOf, displayName, lifeSpan, parentsOf, siblingsOf, spousesOf } from "@core/graph";
 import { kinship } from "@core/kinship";
 import { branchScope, branchViolation } from "@core/branch";
-import { BRANCH_ROOT } from "@/shared/api";
+import { BRANCH_ME, BRANCH_ROOT } from "@/shared/api";
 import type { Person, Tree } from "@core/types";
 import { demoTree } from "@core/demoTree";
 import { addRelative as addRelativeTo, deletePerson, mergePersons, patchPerson, setMarriage } from "@core/edit";
@@ -26,7 +26,9 @@ export const useTree = defineStore("tree", () => {
 
   // "Who am I": chosen once per device; kinship and the home screen are centred on this person.
   const ME_KEY = "rodoslovnaya.me";
-  const meId = ref<string | null>(readMe());
+  const meRaw = ref<string | null>(readMe());
+  /** Сергей (the branch account) is always himself; everyone else chooses once per device. */
+  const meId = computed<string | null>({ get: () => (useAuth().isBranch ? BRANCH_ME : meRaw.value), set: (v) => setMe(v) });
   function readMe(): string | null {
     try {
       return localStorage.getItem(ME_KEY);
@@ -41,7 +43,8 @@ export const useTree = defineStore("tree", () => {
     if (!auth.isAdmin && !auth.actor && me) auth.setActor(displayName(me));
   }
   function setMe(id: string | null) {
-    meId.value = id;
+    if (useAuth().isBranch) return;
+    meRaw.value = id;
     queueMicrotask(syncActor);
     try {
       if (id) localStorage.setItem(ME_KEY, id);

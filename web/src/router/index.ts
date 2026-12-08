@@ -35,5 +35,6 @@ router.beforeEach((to) => {
   if (!to.meta.public && !auth.signedIn) return { name: "login" };
   if (to.name === "login" && auth.signedIn) return { name: "home" };
   // First visit on this device: ask who the visitor is, so the tree centres on them.
-  if (auth.signedIn && to.name !== "who" && !to.meta.public && !hasChosenMe()) return { name: "who" };
+  if (auth.isBranch && to.name === "who") return { name: "home" };
+  if (auth.signedIn && to.name !== "who" && !to.meta.public && !auth.isBranch && !hasChosenMe()) return { name: "who" };
 });

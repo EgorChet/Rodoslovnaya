@@ -130,7 +130,7 @@ function logout() {
 
     <div class="section-title" style="margin-top: 8px">Вы в древе</div>
     <PersonRow v-if="tree.rootId" :id="tree.rootId" />
-    <button class="btn ghost block" style="margin-top: 8px" @click="changeMe"><Icon name="user" :size="20" />Выбрать другого человека</button>
+    <button v-if="!auth.isBranch" class="btn ghost block" style="margin-top: 8px" @click="changeMe"><Icon name="user" :size="20" />Выбрать другого человека</button>
 
     <div class="section-title">Семья</div>
     <RouterLink v-for="m in MENU" :key="m.to" :to="m.to" class="row menu">
