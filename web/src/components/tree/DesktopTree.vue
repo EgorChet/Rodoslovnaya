@@ -41,15 +41,23 @@ function readStr(key: string, def: string, ok: string[]): string {
 const up = ref(readNum("rodoslovnaya.dt.up", 3, 1, 6));
 const down = ref(readNum("rodoslovnaya.dt.down", 2, 1, 6));
 const vertical = ref(readStr("rodoslovnaya.dt.dir", "v", ["v", "h"]) === "v");
-watch([up, down, vertical], () => {
+function save(key: string, value: string) {
   try {
-    localStorage.setItem("rodoslovnaya.dt.up", String(up.value));
-    localStorage.setItem("rodoslovnaya.dt.down", String(down.value));
-    localStorage.setItem("rodoslovnaya.dt.dir", vertical.value ? "v" : "h");
+    localStorage.setItem(key, value);
   } catch {
     /* ignore */
   }
-});
+}
+// only the buttons are remembered; jumping to "Начало рода" sets a wider view for that visit only
+function pickUp(n: number) {
+  up.value = n;
+  save("rodoslovnaya.dt.up", String(n));
+}
+function pickDown(n: number) {
+  down.value = n;
+  save("rodoslovnaya.dt.down", String(n));
+}
+watch(vertical, (v) => save("rodoslovnaya.dt.dir", v ? "v" : "h"));
 
 type Card = { key: string; id: string; col: number; slot: number; note?: string };
 type Link = { from: string; to: string };
@@ -242,6 +250,12 @@ const roots = computed(() => {
     .slice(0, 8);
 });
 const rootsOpen = ref(false);
+/** Back to me, with my own saved number of generations. */
+function home() {
+  up.value = readNum("rodoslovnaya.dt.up", 3, 1, 6);
+  down.value = readNum("rodoslovnaya.dt.down", 2, 1, 6);
+  emit("centre", tree.rootId!);
+}
 function goRoot(r: { id: string; depth: number }) {
   rootsOpen.value = false;
   down.value = Math.min(6, Math.max(1, r.depth));
@@ -272,16 +286,16 @@ function jump(id: string) {
   emit("centre", id);
 }
 
-function fit() {
+/** Cards keep one size. Only the "show everything at once" button shrinks the chart (and the same button restores it). */
+const overview = ref(false);
+function applyScale() {
   const el = view.value;
-  if (!el) return;
-  const s = Math.min((el.clientWidth - PAD * 2) / geo.value.width, (el.clientHeight - PAD * 2) / geo.value.height, 1);
-  scale.value = Math.max(0.3, Math.round(s * 20) / 20);
-  void nextTick(centreOnFocus);
-}
-function zoom(delta: number) {
-  scale.value = Math.min(1.4, Math.max(0.3, Math.round((scale.value + delta) * 20) / 20));
-  void nextTick(centreOnFocus);
+  if (overview.value && el) {
+    const s = Math.min((el.clientWidth - PAD * 2) / geo.value.width, (el.clientHeight - PAD * 2) / geo.value.height, 1);
+    scale.value = Math.max(0.3, Math.floor(s * 20) / 20);
+  } else {
+    scale.value = 1;
+  }
 }
 function centreOnFocus() {
   const el = view.value;
@@ -294,18 +308,15 @@ function centreOnFocus() {
   // when everything fits on an axis there is nothing to scroll there
   const left = totalW <= el.clientWidth ? 0 : Math.max(0, x - el.clientWidth / 2);
   const top = totalH <= el.clientHeight ? 0 : Math.max(0, y - el.clientHeight * (vertical.value ? 0.45 : 0.5));
-  el.scrollTo({ left, top, behavior: "auto" });
+  el.scrollTo({ left, top, behavior: "smooth" });
 }
 function reset() {
-  // readable first: shrink a little when the chart is wider than the window, but never below 70%
-  const el = view.value;
-  const widthFit = el ? (el.clientWidth - PAD * 2) / geo.value.width : 1;
-  scale.value = Math.max(0.7, Math.min(1, Math.round(widthFit * 20) / 20));
+  applyScale();
   void nextTick(centreOnFocus);
 }
 onMounted(reset);
 watch(() => props.focusId, reset);
-watch([up, down, vertical], reset);
+watch([up, down, vertical, overview], reset);
 
 let drag: { x: number; y: number; sl: number; st: number } | null = null;
 function pointerDown(e: PointerEvent) {
@@ -324,11 +335,6 @@ function pointerUp() {
   drag = null;
   view.value?.classList.remove("grabbing");
 }
-function wheel(e: WheelEvent) {
-  if (!e.ctrlKey && !e.metaKey) return;
-  e.preventDefault();
-  zoom(e.deltaY < 0 ? 0.05 : -0.05);
-}
 const years = (id: string) => tree.years(id) || "годы неизвестны";
 </script>
 
@@ -342,7 +348,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
           <li v-for="h in hits" :key="h.id"><button @click="jump(h.id)">{{ tree.name(h.id) }} <span class="faint">{{ tree.years(h.id) }}</span></button></li>
         </ul>
       </div>
-      <button v-if="focusId !== tree.rootId" class="mini-btn" @click="emit('centre', tree.rootId!)"><Icon name="user" :size="16" /> Ко мне</button>
+      <button v-if="focusId !== tree.rootId" class="mini-btn" @click="home"><Icon name="user" :size="16" /> Ко мне</button>
       <div v-if="roots.length" class="dt-roots">
         <button class="mini-btn" :aria-expanded="rootsOpen" @click="rootsOpen = !rootsOpen"><Icon name="tree" :size="16" /> Начало рода</button>
         <ul v-if="rootsOpen" class="dt-hits dt-roots-list">
@@ -352,13 +358,13 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
       <div class="dt-group">
         <span class="dt-label">Предки</span>
         <div class="seg dt-seg" role="group" aria-label="Сколько поколений предков">
-          <button v-for="n in [2, 3, 4, 5, 6]" :key="n" :class="{ on: up === n }" @click="up = n">{{ n }}</button>
+          <button v-for="n in [1, 2, 3, 4, 5, 6]" :key="n" :class="{ on: up === n }" @click="pickUp(n)">{{ n }}</button>
         </div>
       </div>
       <div class="dt-group">
         <span class="dt-label">Потомки</span>
         <div class="seg dt-seg" role="group" aria-label="Сколько поколений потомков">
-          <button v-for="n in [1, 2, 3, 4, 5, 6]" :key="n" :class="{ on: down === n }" @click="down = n">{{ n }}</button>
+          <button v-for="n in [1, 2, 3, 4, 5, 6]" :key="n" :class="{ on: down === n }" @click="pickDown(n)">{{ n }}</button>
         </div>
       </div>
       <div class="seg dt-seg" role="group" aria-label="Направление схемы">
@@ -367,17 +373,14 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
       </div>
       <div class="dt-spacer"></div>
       <div class="dt-group">
-        <button class="mini-btn" aria-label="Уменьшить" @click="zoom(-0.1)">−</button>
-        <span class="dt-zoom">{{ Math.round(scale * 100) }}%</span>
-        <button class="mini-btn" aria-label="Увеличить" @click="zoom(0.1)">+</button>
-        <button class="mini-btn" @click="fit">Вместить</button>
+        <button class="mini-btn" :class="{ on: overview }" :aria-pressed="overview" title="Уменьшить схему, чтобы увидеть всё сразу" @click="overview = !overview">{{ overview ? "Обычный размер" : "Показать всё сразу" }}</button>
         <button class="mini-btn" :class="{ on: panel }" :aria-pressed="panel" @click="panel = !panel">Семья</button>
         <button class="mini-btn" :aria-label="full ? 'Выйти из полного экрана' : 'Древо на весь экран'" @click="toggleFull">{{ full ? "Закрыть (Esc)" : "На весь экран" }}</button>
       </div>
     </div>
 
     <div class="dt-main">
-      <div ref="view" class="dt-view" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerUp" @wheel="wheel">
+      <div ref="view" class="dt-view" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="pointerUp">
         <div class="dt-pad" :style="{ width: `${geo.width * scale}px`, height: `${geo.height * scale}px` }">
           <div class="dt-canvas" :style="{ width: `${geo.width}px`, height: `${geo.height}px`, transform: `scale(${scale})` }">
             <div v-for="t in titles" :key="t.text" class="dt-title" :style="t.style">{{ t.text }}</div>
@@ -464,7 +467,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
         </template>
       </aside>
     </div>
-    <p v-if="!full" class="dt-hint">Нажмите на человека, чтобы построить древо от него. Стрелка на карточке открывает его страницу. Фон двигается мышью, Ctrl или Cmd с колесом меняет масштаб.</p>
+    <p v-if="!full" class="dt-hint">Нажмите на человека, чтобы построить древо от него. Стрелка на карточке открывает его страницу. Схему можно двигать мышью или прокруткой. Размер карточек не меняется.</p>
   </div>
 </template>
 
