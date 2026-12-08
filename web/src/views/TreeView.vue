@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Avatar from "@/components/Avatar.vue";
 import EditSheet from "@/components/EditSheet.vue";
 import Icon from "@/components/Icon.vue";
 import FanView from "@/components/tree/FanView.vue";
+import DesktopTree from "@/components/tree/DesktopTree.vue";
 import HourglassView from "@/components/tree/HourglassView.vue";
 import { useTree } from "@/stores/tree";
 
@@ -29,6 +30,12 @@ function readView(): ViewId {
   return "hourglass";
 }
 const view = ref<ViewId>(readView());
+/** On a big screen the phone views (hourglass, fan) give way to one wide chart. */
+const mq = window.matchMedia("(min-width: 960px)");
+const wide = ref(mq.matches);
+const onMq = () => (wide.value = mq.matches);
+mq.addEventListener("change", onMq);
+onBeforeUnmount(() => mq.removeEventListener("change", onMq));
 watch(view, (v) => {
   try {
     localStorage.setItem(KEY, v);
@@ -66,7 +73,7 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
 </script>
 
 <template>
-  <main class="page" >
+  <main class="page" :class="{ 'tree-wide': wide }">
     <h1 class="page-title">Древо</h1>
 
     <div v-if="focusPerson" class="focus-head">
@@ -81,13 +88,14 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
       <button v-if="focusId !== tree.rootId" class="mini-btn" @click="go(tree.rootId!)"><Icon name="user" :size="16" /> Ко мне</button>
     </div>
 
-    <div class="seg views" role="tablist" aria-label="Вид древа">
+    <div v-if="!wide" class="seg views" role="tablist" aria-label="Вид древа">
       <button v-for="v in VIEWS" :key="v.id" role="tab" :class="{ on: view === v.id }" :aria-selected="view === v.id" @click="view = v.id">{{ v.label }}</button>
     </div>
 
     <p v-if="!focusId" class="sub">Дерево ещё не загружено.</p>
     <template v-else>
-      <HourglassView v-if="view === 'hourglass'" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
+      <DesktopTree v-if="wide" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
+      <HourglassView v-else-if="view === 'hourglass'" :focus-id="focusId" @centre="go" @open="openPerson" @add="add" />
       <FanView v-else :focus-id="focusId" @pick="(id) => (peek = id)" @add="add" />
     </template>
 

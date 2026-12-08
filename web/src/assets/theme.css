@@ -447,3 +447,9 @@ input, textarea { caret-color: var(--accent); }
 .news-title { font-weight: 600; margin-top: 1px; }
 .news-line { font-size: 14px; margin-top: 2px; }
 .hist.k-split { --kc: var(--k-del); }
+
+/* ---------- desktop tree: the page uses the whole width ---------- */
+@media (min-width: 960px) {
+  .page.tree-wide { max-width: none; }
+  .page.tree-wide .focus-head { max-width: 560px; }
+}
