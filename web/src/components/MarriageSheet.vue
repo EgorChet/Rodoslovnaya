@@ -25,7 +25,7 @@ function close() {
 }
 async function save() {
   if (busy.value) return;
-  if (!auth.isAdmin && !form.author.trim() && !auth.actor) {
+  if (!auth.isAdmin && !auth.isBranch && !form.author.trim() && !auth.actor) {
     error.value = "Напишите, как вас зовут";
     return;
   }
@@ -36,7 +36,7 @@ async function save() {
   busy.value = true;
   error.value = "";
   try {
-    if (!auth.isAdmin && form.author.trim()) auth.setActor(form.author);
+    if (!auth.isAdmin && !auth.isBranch && form.author.trim()) auth.setActor(form.author);
     await tree.marriage(props.personId, props.spouseId, { date: form.date, place: form.place, divorced: form.divorced });
     emit("done");
     close();
@@ -55,7 +55,7 @@ async function save() {
         <div class="sheet-grab"></div>
         <h2>Брак</h2>
         <p class="sub" style="margin: 0 0 4px">{{ tree.name(personId) }} и {{ tree.name(spouseId) }}</p>
-        <template v-if="!auth.isAdmin && !auth.actor">
+        <template v-if="!auth.isAdmin && !auth.isBranch && !auth.actor">
           <label class="label">Ваше имя</label>
           <input v-model="form.author" class="input" autocomplete="name" />
         </template>

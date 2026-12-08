@@ -92,7 +92,8 @@ export const useAuth = defineStore("auth", () => {
       /* ignore */
     }
   }
-  const actorName = computed(() => actor.value || (isAdmin.value ? "Егор (админ)" : isBranch.value ? "Сергей" : "Семья"));
+  // Сергей always signs as himself, whatever name was saved on this device by someone else.
+  const actorName = computed(() => (isBranch.value ? "Сергей Борисенков" : actor.value || (isAdmin.value ? "Егор (админ)" : "Семья")));
 
   function startDemo() {
     session.value = null;
