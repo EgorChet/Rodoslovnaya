@@ -3,6 +3,8 @@ import test from "node:test";
 import { parseGedcom, parseDate } from "../gedcom.js";
 import { kinship } from "../kinship.js";
 import { lifeSpan } from "../graph.js";
+import { branchViolation } from "../branch.js";
+import type { Tree } from "../types.js";
 
 // A tiny made-up family: Me (Anna) <- Father (Boris) <- Grandfather (Viktor) <- Great-grandfather (Pavel).
 // Viktor's brother Oleg has a son Igor, who has a son Denis (a third cousin of Anna's generation is checked below).
@@ -291,4 +293,20 @@ test("kinship phrases go into the genitive", () => {
   assert.equal(genitive("тётя"), "тёти");
   assert.equal(genitive("отец"), "отца");
   assert.equal(genitive("дядя"), "дяди");
+});
+
+test("branch editor may change only the branch", () => {
+  const person = (id: string, famc?: string, fams: string[] = []) => ({ id, given: id, surname: "", sex: "U", living: true, notes: [], parentFamilyIds: famc ? [famc] : [], spouseFamilyIds: fams }) as never;
+  const tree: Tree = {
+    persons: { R: person("R", undefined, ["F1"]), H: person("H", undefined, ["F1"]), K: person("K", "F1", ["F2"]), W: person("W", undefined, ["F2"]), O: person("O") },
+    families: { F1: { id: "F1", husbandId: "H", wifeId: "R", childIds: ["K"] }, F2: { id: "F2", husbandId: "K", wifeId: "W", childIds: [] } },
+    updatedAt: "",
+  } as never;
+  const edit = (f: (t: Tree) => void) => { const t = JSON.parse(JSON.stringify(tree)) as Tree; f(t); return branchViolation(tree, t, "R"); };
+  assert.equal(edit((t) => (t.persons.K.given = "x")), null); // descendant
+  assert.equal(edit((t) => (t.persons.W.given = "x")), null); // spouse of a descendant
+  assert.equal(edit((t) => (t.persons.O.given = "x")), "person"); // outsider
+  assert.equal(edit((t) => { t.persons.N = person("N", "F2"); t.families.F2.childIds.push("N"); }), null); // new child
+  assert.equal(edit((t) => { t.families.F2.childIds.push("O"); }), "family"); // pulling an outsider in
+  assert.equal(edit((t) => { delete t.persons.O; }), "person");
 });

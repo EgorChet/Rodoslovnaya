@@ -3,6 +3,8 @@ import { computed, ref } from "vue";
 import type { PersonPatch, Relation } from "@core/edit";
 import { childrenOf, displayName, lifeSpan, parentsOf, siblingsOf, spousesOf } from "@core/graph";
 import { kinship } from "@core/kinship";
+import { branchScope, branchViolation } from "@core/branch";
+import { BRANCH_ROOT } from "@/shared/api";
 import type { Person, Tree } from "@core/types";
 import { demoTree } from "@core/demoTree";
 import { addRelative as addRelativeTo, deletePerson, mergePersons, patchPerson, setMarriage } from "@core/edit";
@@ -110,6 +112,13 @@ export const useTree = defineStore("tree", () => {
     return [undefined, undefined];
   }
 
+  /** Whether the signed-in person may edit this record (a branch editor: only Анна Митрофановна's line). */
+  function canEdit(id: string): boolean {
+    const auth = useAuth();
+    if (!auth.isBranch) return true;
+    return tree.value ? branchScope(tree.value, BRANCH_ROOT).persons.has(id) : false;
+  }
+
   function search(query: string, limit = 30): Person[] {
     const q = fold(query.trim());
     if (!q || !tree.value) return [];
@@ -135,6 +144,7 @@ export const useTree = defineStore("tree", () => {
       if (!tree.value || !stamp.value) throw new Error("Дерево не загружено");
       const base = tree.value;
       const next = op(base);
+      if (auth.isBranch && branchViolation(base, next, BRANCH_ROOT)) throw new Error("Вам можно править только ветку Анны Митрофановны и её потомков.");
       try {
         const token = await auth.accessToken();
         stamp.value = await writeTreeIf(token, next, stamp.value);
@@ -200,5 +210,5 @@ export const useTree = defineStore("tree", () => {
     return tree.value;
   }
 
-  return { undoChange, snapshot, revert, marriage, marriageOf, divorced, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative };
+  return { undoChange, snapshot, revert, marriage, marriageOf, divorced, remove, merge, replaceAll, tree, loading, error, meId, setMe, rootId, count, load, person, name, years, relation, parents, children, spouses, siblings, fatherMother, search, patch, addRelative, canEdit };
 });

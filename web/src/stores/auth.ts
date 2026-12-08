@@ -1,11 +1,11 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { ADMIN_EMAIL, ApiError, FAMILY_EMAIL, refreshSession, signIn, type AuthResult } from "@/shared/api";
+import { ADMIN_EMAIL, ApiError, BRANCH_EMAIL, FAMILY_EMAIL, refreshSession, signIn, type AuthResult } from "@/shared/api";
 
 const KEY = "rodoslovnaya.auth";
 const ACTOR_KEY = "rodoslovnaya.author";
 
-type Session = { access: string; refresh: string; expiresAt: number; role: "admin" | "viewer" };
+type Session = { access: string; refresh: string; expiresAt: number; role: "admin" | "viewer" | "branch" };
 type Saved = Session | { demo: true };
 
 function read(): Saved | null {
@@ -24,6 +24,7 @@ export const useAuth = defineStore("auth", () => {
   const signedIn = computed(() => Boolean(session.value) || demo.value);
   const role = computed(() => session.value?.role ?? null);
   const isAdmin = computed(() => role.value === "admin");
+  const isBranch = computed(() => role.value === "branch");
 
   function persist() {
     try {
@@ -40,7 +41,7 @@ export const useAuth = defineStore("auth", () => {
       access: r.access_token,
       refresh: r.refresh_token,
       expiresAt: Date.now() + (r.expires_in - 30) * 1000,
-      role: r.user.email.toLowerCase() === ADMIN_EMAIL ? "admin" : "viewer",
+      role: r.user.email.toLowerCase() === ADMIN_EMAIL ? "admin" : r.user.email.toLowerCase() === BRANCH_EMAIL ? "branch" : "viewer",
     };
     demo.value = false;
     persist();
@@ -48,7 +49,7 @@ export const useAuth = defineStore("auth", () => {
 
   /** One password field: the same box serves the admin and the family, so try both accounts. */
   async function login(password: string) {
-    for (const email of [ADMIN_EMAIL, FAMILY_EMAIL]) {
+    for (const email of [ADMIN_EMAIL, FAMILY_EMAIL, BRANCH_EMAIL]) {
       try {
         adopt(await signIn(email, password));
         return;
@@ -91,7 +92,7 @@ export const useAuth = defineStore("auth", () => {
       /* ignore */
     }
   }
-  const actorName = computed(() => actor.value || (isAdmin.value ? "Егор (админ)" : "Семья"));
+  const actorName = computed(() => actor.value || (isAdmin.value ? "Егор (админ)" : isBranch.value ? "Сергей" : "Семья"));
 
   function startDemo() {
     session.value = null;
@@ -105,5 +106,5 @@ export const useAuth = defineStore("auth", () => {
     persist();
   }
 
-  return { actor, actorName, setActor, session, demo, signedIn, role, isAdmin, login, accessToken, startDemo, logout };
+  return { actor, actorName, setActor, session, demo, signedIn, role, isAdmin, isBranch, login, accessToken, startDemo, logout };
 });

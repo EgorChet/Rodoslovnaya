@@ -175,7 +175,7 @@ function logout() {
     </template>
 
     <div class="section-title">Аккаунт</div>
-    <p class="sub" style="margin: 0 4px 10px">{{ auth.demo ? "Демо-режим" : auth.isAdmin ? "Вы вошли как администратор" : "Вы вошли как участник семьи" }}</p>
+    <p class="sub" style="margin: 0 4px 10px">{{ auth.demo ? "Демо-режим" : auth.isAdmin ? "Вы вошли как администратор" : auth.isBranch ? "Вы вошли как Сергей: можно править ветку Анны Митрофановны и её потомков" : "Вы вошли как участник семьи" }}</p>
     <button class="btn danger block" @click="confirmLogout"><Icon name="logout" :size="20" />Выйти</button>
     <p class="faint" style="margin: 18px 4px 0; text-align: center; font-size: 12px">Версия приложения: {{ build }}</p>
   </main>

@@ -26,6 +26,8 @@ const router = useRouter();
 
 const id = computed(() => decodeURIComponent(String(route.params.id)));
 const p = computed(() => tree.person(id.value));
+/** A branch editor (Сергей) may change only Анна Митрофановна and her descendants. */
+const can = computed(() => tree.canEdit(id.value));
 const [fatherId, motherId] = [computed(() => tree.fatherMother(id.value)[0]), computed(() => tree.fatherMother(id.value)[1])];
 const rel = computed(() => tree.relation(id.value));
 const spouses = computed(() => tree.spouses(id.value));
@@ -130,7 +132,7 @@ function saved(newId?: string) {
           <div class="hero-av">
             <button v-if="p.avatar && !auth.demo" class="avatar-open" :aria-label="`Открыть фото: ${tree.name(id)}`" @click="avatarBig = true"><Avatar :person="p" big /></button>
             <Avatar v-else :person="p" big />
-            <button v-if="!auth.demo" class="avatar-badge" aria-label="Фото профиля" @click="avatarEdit = true"><Icon name="camera" :size="16" /></button>
+            <button v-if="!auth.demo && can" class="avatar-badge" aria-label="Фото профиля" @click="avatarEdit = true"><Icon name="camera" :size="16" /></button>
           </div>
           <div class="hero-main">
             <h1 class="page-title hero-name">{{ tree.name(id) }}</h1>
@@ -144,11 +146,11 @@ function saved(newId?: string) {
         <div class="hero-facts">
           <div v-if="p.birth"><span class="faint">{{ bornWord(p.sex) }}</span> {{ eventRu(p.birth) }}</div>
           <div v-if="p.death && !p.hideDeath"><span class="faint">{{ diedWord(p.sex) }}</span> {{ eventRu(p.death) || "дата неизвестна" }}</div>
-          <button v-if="!p.birth && (!p.death || p.hideDeath)" class="link-back" style="min-height: 40px" @click="sheet = 'edit'">Добавить даты</button>
+          <button v-if="can && !p.birth && (!p.death || p.hideDeath)" class="link-back" style="min-height: 40px" @click="sheet = 'edit'">Добавить даты</button>
         </div>
 
         <div class="hero-actions">
-          <button class="btn" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить</button>
+          <button v-if="can" class="btn" @click="sheet = 'edit'"><Icon name="edit" :size="20" />Изменить</button>
           <RouterLink :to="`/tree/${encodeURIComponent(id)}`" class="btn ghost"><Icon name="tree" :size="20" />В древе</RouterLink>
           <button class="btn ghost hero-more" aria-label="Ещё" @click="menu = true"><Icon name="dots" :size="22" /></button>
         </div>
@@ -166,8 +168,8 @@ function saved(newId?: string) {
           <div class="section-title sec" style="margin-top: 0">
             <span>Родители</span>
             <span class="sec-actions">
-              <button v-if="!fatherId" class="mini-btn" @click="sheet = 'father'">+ Отец</button>
-              <button v-if="!motherId" class="mini-btn" @click="sheet = 'mother'">+ Мать</button>
+              <button v-if="can && !fatherId" class="mini-btn" @click="sheet = 'father'">+ Отец</button>
+              <button v-if="can && !motherId" class="mini-btn" @click="sheet = 'mother'">+ Мать</button>
             </span>
           </div>
           <PersonRow v-if="fatherId" :id="fatherId" />
@@ -177,7 +179,7 @@ function saved(newId?: string) {
           <template v-if="!tooYoung">
             <div class="section-title sec">
               <span>{{ p.sex === "F" ? "Муж" : p.sex === "M" ? "Жена" : "Супруг(а)" }}</span>
-              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Супруг(а)</button></span>
+              <span v-if="can" class="sec-actions"><button class="mini-btn" @click="sheet = 'spouse'">+ Супруг(а)</button></span>
             </div>
             <p v-if="!spouses.length" class="sub" style="margin: 0 4px">Не указан(а).</p>
             <div v-for="s in spouses" :key="s" class="spouse">
@@ -185,7 +187,7 @@ function saved(newId?: string) {
               <div class="spouse-line">
                 <span class="status" :class="{ ended: tree.divorced(id, s) }">{{ tree.divorced(id, s) ? "В разводе" : "В браке" }}</span>
                 <span class="faint spouse-when">{{ marriageText(s) ? `Свадьба: ${marriageText(s)}` : "Дата не указана" }}</span>
-                <button class="mini-btn" @click="marrying = s">Изменить</button>
+                <button v-if="can" class="mini-btn" @click="marrying = s">Изменить</button>
               </div>
             </div>
           </template>
@@ -195,7 +197,7 @@ function saved(newId?: string) {
           <template v-if="!tooYoung">
             <div class="section-title sec">
               <span>Дети</span>
-              <span class="sec-actions"><button class="mini-btn" @click="sheet = 'child'">+ Ребёнок</button></span>
+              <span v-if="can" class="sec-actions"><button class="mini-btn" @click="sheet = 'child'">+ Ребёнок</button></span>
             </div>
             <p v-if="!childGroups.length" class="sub" style="margin: 0 4px">Не указаны.</p>
             <template v-for="g in childGroups" :key="g.fid">
@@ -233,7 +235,7 @@ function saved(newId?: string) {
         <div class="sheet">
           <div class="sheet-grab"></div>
           <h2>{{ tree.name(id) }}</h2>
-          <button v-if="!auth.demo" class="row menu" style="width: 100%; text-align: left" @click="menuDo(() => (avatarEdit = true))">
+          <button v-if="!auth.demo && can" class="row menu" style="width: 100%; text-align: left" @click="menuDo(() => (avatarEdit = true))">
             <span class="menu-ico"><Icon name="camera" :size="22" /></span><span class="main"><span class="name">Фото профиля</span><span class="meta">Выбрать или снять, подвинуть в круге</span></span>
           </button>
           <button class="row menu" style="width: 100%; text-align: left; margin-top: 8px" @click="menuDo(share)">

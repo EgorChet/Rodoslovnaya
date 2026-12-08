@@ -3,6 +3,10 @@ const URL_BASE = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "
 const ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? "";
 export const ADMIN_EMAIL = ((import.meta.env.VITE_ADMIN_EMAIL as string | undefined) ?? "").toLowerCase();
 export const FAMILY_EMAIL = ((import.meta.env.VITE_FAMILY_EMAIL as string | undefined) ?? "").toLowerCase();
+/** A third account that may edit only one branch of the tree (see supabase/branch-editor.sql). */
+export const BRANCH_EMAIL = ((import.meta.env.VITE_BRANCH_EMAIL as string | undefined) ?? "sergey@rodoslovnaya.example").toLowerCase();
+/** The person whose descendants that account may edit: Анна Митрофановна Четверикова (Фомцова). */
+export const BRANCH_ROOT = "@I600008@";
 export const configured = Boolean(URL_BASE && ANON_KEY && ADMIN_EMAIL && FAMILY_EMAIL);
 
 export class ApiError extends Error {
