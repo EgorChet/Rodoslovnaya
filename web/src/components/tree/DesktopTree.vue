@@ -39,7 +39,7 @@ function readStr(key: string, def: string, ok: string[]): string {
   return def;
 }
 const up = ref(readNum("rodoslovnaya.dt.up", 3, 1, 6));
-const down = ref(readNum("rodoslovnaya.dt.down", 2, 1, 4));
+const down = ref(readNum("rodoslovnaya.dt.down", 2, 1, 6));
 const vertical = ref(readStr("rodoslovnaya.dt.dir", "v", ["v", "h"]) === "v");
 watch([up, down, vertical], () => {
   try {
@@ -55,7 +55,7 @@ type Card = { key: string; id: string; col: number; slot: number; note?: string 
 type Link = { from: string; to: string };
 
 const ANC_TITLE = ["", "Родители", "Бабушки и дедушки", "Прадеды и прабабушки", "Прапрадеды", "Предки, 5-е колено", "Предки, 6-е колено"];
-const DESC_TITLE = ["", "Дети", "Внуки", "Правнуки", "Праправнуки"];
+const DESC_TITLE = ["", "Дети", "Внуки", "Правнуки", "Праправнуки", "5-е колено потомков", "6-е колено потомков"];
 
 /** Who is where: "col" is the generation (negative = ancestors), "slot" the place across the row. */
 const model = computed(() => {
@@ -214,6 +214,41 @@ const lists = computed(() => {
   };
 });
 
+// where the family begins: people without known parents who have many descendants, one click away
+const roots = computed(() => {
+  const all = tree.tree?.persons ?? {};
+  const memo = new Map<string, { count: number; depth: number }>();
+  function walk(id: string, seen: Set<string>): { count: number; depth: number } {
+    const hit = memo.get(id);
+    if (hit) return hit;
+    if (seen.has(id)) return { count: 0, depth: 0 };
+    seen.add(id);
+    let count = 0;
+    let depth = 0;
+    for (const c of tree.children(id)) {
+      const r = walk(c, seen);
+      count += 1 + r.count;
+      depth = Math.max(depth, 1 + r.depth);
+    }
+    const out = { count, depth };
+    memo.set(id, out);
+    return out;
+  }
+  return Object.keys(all)
+    .filter((id) => tree.parents(id).length === 0)
+    .map((id) => ({ id, ...walk(id, new Set()) }))
+    .filter((r) => r.count >= 6)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+});
+const rootsOpen = ref(false);
+function goRoot(r: { id: string; depth: number }) {
+  rootsOpen.value = false;
+  down.value = Math.min(6, Math.max(1, r.depth));
+  up.value = 1;
+  emit("centre", r.id);
+}
+
 // zoom and move
 const scale = ref(1);
 const view = ref<HTMLElement | null>(null);
@@ -307,6 +342,13 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
           <li v-for="h in hits" :key="h.id"><button @click="jump(h.id)">{{ tree.name(h.id) }} <span class="faint">{{ tree.years(h.id) }}</span></button></li>
         </ul>
       </div>
+      <button v-if="focusId !== tree.rootId" class="mini-btn" @click="emit('centre', tree.rootId!)"><Icon name="user" :size="16" /> Ко мне</button>
+      <div v-if="roots.length" class="dt-roots">
+        <button class="mini-btn" :aria-expanded="rootsOpen" @click="rootsOpen = !rootsOpen"><Icon name="tree" :size="16" /> Начало рода</button>
+        <ul v-if="rootsOpen" class="dt-hits dt-roots-list">
+          <li v-for="r in roots" :key="r.id"><button @click="goRoot(r)">{{ tree.name(r.id) }} <span class="faint">{{ tree.years(r.id) }} · потомков: {{ r.count }}</span></button></li>
+        </ul>
+      </div>
       <div class="dt-group">
         <span class="dt-label">Предки</span>
         <div class="seg dt-seg" role="group" aria-label="Сколько поколений предков">
@@ -316,7 +358,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
       <div class="dt-group">
         <span class="dt-label">Потомки</span>
         <div class="seg dt-seg" role="group" aria-label="Сколько поколений потомков">
-          <button v-for="n in [1, 2, 3, 4]" :key="n" :class="{ on: down === n }" @click="down = n">{{ n }}</button>
+          <button v-for="n in [1, 2, 3, 4, 5, 6]" :key="n" :class="{ on: down === n }" @click="down = n">{{ n }}</button>
         </div>
       </div>
       <div class="seg dt-seg" role="group" aria-label="Направление схемы">
@@ -360,7 +402,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
             >
               <Avatar v-if="tree.person(c.id)" :person="tree.person(c.id)!" small />
               <span class="dt-text">
-                <span class="dt-name">{{ tree.name(c.id) }}</span>
+                <span class="dt-name">{{ tree.name(c.id) }}<span v-if="c.id === tree.rootId" class="dt-me">вы</span></span>
                 <span class="dt-years">{{ years(c.id) }}<template v-if="c.note"> · {{ c.note }}</template></span>
               </span>
               <button class="dt-open" :aria-label="`Открыть страницу: ${tree.name(c.id)}`" title="Открыть страницу" @click.stop="emit('open', c.id)"><Icon name="chevron" :size="16" /></button>
@@ -438,6 +480,8 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 .dt-search { position: relative; display: flex; align-items: center; gap: 8px; width: 220px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); }
 .dt-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 14px; outline: none; }
 .dt-hits { position: absolute; left: 0; right: 0; top: 44px; z-index: 5; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.dt-roots { position: relative; }
+.dt-roots-list { left: 0; right: auto; top: 44px; width: 340px; }
 .dt-hits button { width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; text-align: left; font-size: 14px; color: var(--text); }
 
 .dt-main { position: relative; min-height: 0; }
@@ -458,6 +502,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 .dt-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dt-text { min-width: 0; flex: 1; display: grid; gap: 1px; }
 .dt-name { font-weight: 600; font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dt-me { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; vertical-align: 1px; }
 .dt-years { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dt-open { flex: none; width: 28px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--text-muted); opacity: 0.7; }
 
