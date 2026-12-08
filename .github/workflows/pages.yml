@@ -30,6 +30,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_ADMIN_EMAIL: ${{ vars.VITE_ADMIN_EMAIL }}
           VITE_FAMILY_EMAIL: ${{ vars.VITE_FAMILY_EMAIL }}
+          VITE_BRANCH_EMAIL: ${{ vars.VITE_BRANCH_EMAIL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

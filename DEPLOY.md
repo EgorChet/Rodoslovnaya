@@ -4,12 +4,14 @@
 
 ## 1. Supabase
 1. Создать проект (supabase.com).
-2. **Authentication → Users → Add user** (оба с галкой *Auto Confirm*):
+2. **Authentication → Users → Add user** (с галкой *Auto Confirm*):
    - `admin@rodoslovnaya.example` + ваш пароль админа
    - `family@rodoslovnaya.example` + общий пароль для семьи
-   (почты выдуманные, письма не отправляются; можно свои, тогда поменять их же в `supabase/schema.sql` и в `VITE_*`).
+   - при отдельном входе для ветки: `sergey@rodoslovnaya.example` + его пароль, затем **SQL Editor** → `supabase/branch-editor.sql` → Run
+   (почты выдуманные, письма не отправляются; можно свои, тогда поменять их же в `supabase/schema.sql` / `branch-editor.sql` и в `VITE_*`).
 3. **SQL Editor** → вставить `supabase/schema.sql` → Run.
 4. **Settings → API**: скопировать *Project URL* и *anon public key* (они публичные).
+5. В GitHub → Settings → Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`, `VITE_FAMILY_EMAIL`, при необходимости `VITE_BRANCH_EMAIL`.
 
 ## 2. Загрузить дерево (в своём терминале, ключ не в чат)
 ```bash
