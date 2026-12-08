@@ -218,6 +218,8 @@ const lists = computed(() => {
 const scale = ref(1);
 const view = ref<HTMLElement | null>(null);
 const full = ref(false);
+/** The close-family panel floats over the chart (closed by default) so the chart keeps the whole width. */
+const panel = ref(false);
 function toggleFull() {
   full.value = !full.value;
   void nextTick(centreOnFocus);
@@ -327,6 +329,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
         <span class="dt-zoom">{{ Math.round(scale * 100) }}%</span>
         <button class="mini-btn" aria-label="Увеличить" @click="zoom(0.1)">+</button>
         <button class="mini-btn" @click="fit">Вместить</button>
+        <button class="mini-btn" :class="{ on: panel }" :aria-pressed="panel" @click="panel = !panel">Семья</button>
         <button class="mini-btn" :aria-label="full ? 'Выйти из полного экрана' : 'Древо на весь экран'" @click="toggleFull">{{ full ? "Закрыть (Esc)" : "На весь экран" }}</button>
       </div>
     </div>
@@ -387,7 +390,8 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
       </div>
 
       <!-- the person in focus and their close family -->
-      <aside v-if="focus" class="dt-side" aria-label="Выбранный человек">
+      <aside v-if="focus && panel" class="dt-side" aria-label="Выбранный человек">
+        <button class="dt-side-close" aria-label="Закрыть панель" @click="panel = false"><Icon name="close" :size="18" /></button>
         <div class="dt-who">
           <Avatar :person="focus" big />
           <div class="dt-who-text">
@@ -423,21 +427,21 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 </template>
 
 <style scoped>
-.dt { display: grid; gap: 12px; }
-.dt-bar { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; }
+.dt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.dt-bar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
 .dt-group { display: flex; align-items: center; gap: 8px; }
 .dt-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .dt-seg { width: auto; }
 .dt-seg button { min-width: 40px; padding-inline: 12px; }
 .dt-spacer { flex: 1; }
 .dt-zoom { min-width: 44px; text-align: center; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.dt-search { position: relative; display: flex; align-items: center; gap: 8px; width: 260px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); }
+.dt-search { position: relative; display: flex; align-items: center; gap: 8px; width: 220px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); }
 .dt-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 14px; outline: none; }
 .dt-hits { position: absolute; left: 0; right: 0; top: 44px; z-index: 5; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
 .dt-hits button { width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; text-align: left; font-size: 14px; color: var(--text); }
 
-.dt-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: stretch; min-height: 0; }
-.dt-view { height: calc(100vh - 250px); min-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); cursor: grab; scrollbar-width: thin; }
+.dt-main { position: relative; min-height: 0; }
+.dt-view { height: calc(100vh - 150px); min-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); cursor: grab; scrollbar-width: thin; }
 .dt-view.grabbing { cursor: grabbing; user-select: none; }
 .dt-pad { box-sizing: content-box; padding: 56px; }
 .dt-canvas { position: relative; transform-origin: 0 0; }
@@ -457,7 +461,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 .dt-years { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dt-open { flex: none; width: 28px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--text-muted); opacity: 0.7; }
 
-.dt-side { height: calc(100vh - 250px); min-height: 460px; overflow: auto; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); display: grid; align-content: start; gap: 8px; scrollbar-width: thin; }
+.dt-side { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 300px; z-index: 6; box-shadow: 0 12px 40px rgb(0 0 0 / 0.35); overflow: auto; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); display: grid; align-content: start; gap: 8px; scrollbar-width: thin; }
 .dt-who { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
 .dt-who-text { min-width: 0; }
 .dt-who-name { font-family: var(--font-name); font-size: 19px; font-weight: 600; line-height: 1.2; }
@@ -470,7 +474,9 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 
 .dt.full { position: fixed; inset: 0; z-index: 60; padding: 14px 18px; background: var(--bg); grid-template-rows: auto 1fr; }
 .dt.full .dt-main { height: 100%; }
-.dt.full .dt-view, .dt.full .dt-side { height: 100%; min-height: 0; }
+.dt.full .dt-view { height: 100%; min-height: 0; }
+.dt-side-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--text-muted); }
+.mini-btn.on { background: var(--accent); color: var(--accent-ink); }
 
 @media (hover: hover) {
   .dt-card:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); }

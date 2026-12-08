@@ -450,6 +450,5 @@ input, textarea { caret-color: var(--accent); }
 
 /* ---------- desktop tree: the page uses the whole width ---------- */
 @media (min-width: 960px) {
-  .page.tree-wide { max-width: none; }
-  .page.tree-wide .focus-head { max-width: 560px; }
+  .page.tree-wide { max-width: none; padding-top: 14px; padding-inline: 16px; }
 }

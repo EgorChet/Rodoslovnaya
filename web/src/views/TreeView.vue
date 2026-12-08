@@ -74,9 +74,9 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
 
 <template>
   <main class="page" :class="{ 'tree-wide': wide }">
-    <h1 class="page-title">Древо</h1>
+    <h1 v-if="!wide" class="page-title">Древо</h1>
 
-    <div v-if="focusPerson" class="focus-head">
+    <div v-if="focusPerson && !wide" class="focus-head">
       <RouterLink :to="`/person/${encodeURIComponent(focusPerson.id)}`" class="focus-link">
         <Avatar :person="focusPerson" />
         <div class="main">
