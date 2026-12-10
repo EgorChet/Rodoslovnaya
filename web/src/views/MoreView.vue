@@ -153,13 +153,17 @@ function logout() {
       <button :class="{ on: theme === 'dark' }" @click="setTheme('dark')">Тёмная</button>
     </div>
 
-    <template v-if="auth.isAdmin">
-      <div class="section-title">Для администратора</div>
+    <template v-if="!auth.isBranch">
+      <div class="section-title">Копия древа</div>
       <button class="row menu" style="width: 100%; text-align: left" @click="exportGedcom">
         <span class="menu-ico"><Icon name="download" :size="22" /></span>
         <span class="main"><span class="name">Сохранить копию древа</span><span class="meta">Файл GEDCOM: для резервной копии или других программ</span></span>
       </button>
       <p v-if="message" class="faint" style="margin: 8px 4px 0">{{ message }}</p>
+    </template>
+
+    <template v-if="auth.isAdmin">
+      <div class="section-title">Для администратора</div>
       <label class="row menu" style="cursor: pointer; margin-top: 8px">
         <span class="menu-ico"><Icon name="plus" :size="22" /></span>
         <span class="main"><span class="name">Загрузить древо из файла</span><span class="meta">Осторожно: заменит всё текущее древо</span></span>
