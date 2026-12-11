@@ -33,7 +33,7 @@ function demo() {
 </script>
 
 <template>
-  <main class="page login-in" style="display: grid; min-height: 100dvh; align-content: center; gap: 22px">
+  <main class="page login-in" style="display: grid; min-height: calc(100dvh / var(--ui-zoom, 1)); align-content: center; gap: 22px">
     <div>
       <Logo :size="72" style="margin-bottom: 18px" />
       <h1 class="page-title" style="margin: 0 0 6px; font-size: 34px">Родословная</h1>

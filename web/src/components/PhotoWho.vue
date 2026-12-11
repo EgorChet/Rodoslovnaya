@@ -80,7 +80,7 @@ async function done() {
         <RouterLink v-for="id in photo.person_ids" :key="id" :to="`/person/${encodeURIComponent(id)}`" class="chip tag">{{ tree.name(id) }}</RouterLink>
       </div>
     </template>
-    <div v-else class="card" style="color: var(--text); max-height: 62vh; overflow: auto">
+    <div v-else class="card" style="color: var(--text); max-height: calc(62vh / var(--ui-zoom, 1)); overflow: auto">
       <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px">
         <b>Отметить фото</b>
         <span class="faint">{{ saved ? "Сохранено ✓" : "Сохраняется само" }}</span>

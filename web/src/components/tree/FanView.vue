@@ -142,7 +142,7 @@ const me = computed(() => tree.person(props.focusId));
 .fan-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .fan-cap { font-size: 14px; color: var(--text-muted); font-weight: 600; flex: none; }
 .fan-zoom { width: 44px; height: 44px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; flex: none; }
-.fan-scroll { overflow: auto; max-height: 76dvh; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-alt); -webkit-overflow-scrolling: touch; }
+.fan-scroll { overflow: auto; max-height: calc(76dvh / var(--ui-zoom, 1)); border: 1px solid var(--border); border-radius: 16px; background: var(--surface-alt); -webkit-overflow-scrolling: touch; }
 .fan { display: block; margin: 0 auto; max-width: none; min-width: 100%; }
 .sec { stroke: none; cursor: pointer; transition: opacity 120ms; }
 .sec:active { opacity: 0.7; }

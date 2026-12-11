@@ -472,7 +472,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 </template>
 
 <style scoped>
-.dt { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: calc(100dvh - 30px); min-height: 520px; }
+.dt { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: calc((100dvh - 30px) / var(--ui-zoom, 1)); min-height: 520px; }
 .dt-bar { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .dt-group { display: flex; align-items: center; gap: 8px; }
 .dt-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
