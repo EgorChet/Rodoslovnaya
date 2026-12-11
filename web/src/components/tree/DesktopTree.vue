@@ -472,12 +472,12 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 </template>
 
 <style scoped>
-.dt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.dt-bar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.dt { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; height: calc(100dvh - 30px); min-height: 520px; }
+.dt-bar { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .dt-group { display: flex; align-items: center; gap: 8px; }
 .dt-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .dt-seg { width: auto; }
-.dt-seg button { min-width: 40px; padding-inline: 12px; }
+.dt-seg button { min-width: 34px; padding-inline: 10px; }
 .dt-spacer { flex: 1; }
 .dt-zoom { min-width: 44px; text-align: center; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .dt-search { position: relative; display: flex; align-items: center; gap: 8px; width: 220px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); }
@@ -487,8 +487,8 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 .dt-roots-list { left: 0; right: auto; top: 44px; width: 340px; }
 .dt-hits button { width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; text-align: left; font-size: 14px; color: var(--text); }
 
-.dt-main { position: relative; min-height: 0; }
-.dt-view { height: calc(100vh - 150px); min-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); cursor: grab; scrollbar-width: thin; }
+.dt-main { position: relative; min-height: 0; height: 100%; }
+.dt-view { height: 100%; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); cursor: grab; scrollbar-width: thin; }
 .dt-view.grabbing { cursor: grabbing; user-select: none; }
 .dt-pad { box-sizing: content-box; padding: 56px; }
 .dt-canvas { position: relative; transform-origin: 0 0; }

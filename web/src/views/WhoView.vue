@@ -33,7 +33,7 @@ function skip() {
 </script>
 
 <template>
-  <main class="page">
+  <main class="page narrow">
     <h1 class="page-title">Кто вы в этом древе?</h1>
     <p class="sub" style="margin: -6px 0 16px">Найдите себя. Древо и родство («дедушка», «двоюродный брат») будут считаться от вас. Выбор можно сменить в разделе «Ещё».</p>
 
