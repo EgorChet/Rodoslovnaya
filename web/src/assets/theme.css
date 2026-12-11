@@ -195,8 +195,8 @@ input, textarea { caret-color: var(--accent); }
 /* ---------- bottom sheet ---------- */
 .sheet-back { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
-  width: 100%; max-width: 560px; max-height: calc(92dvh / var(--ui-zoom, 1)); overflow: auto; overscroll-behavior: contain;
-  background: var(--bg); border-radius: 24px 24px 0 0; padding: 6px 16px calc(var(--safe-b) + 22px);
+  width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; overscroll-behavior: contain;
+  background: var(--bg); border-radius: 24px 24px 0 0; padding: 6px calc(16px * var(--ui-zoom, 1)) calc(var(--safe-b) + 22px);
   box-shadow: var(--shadow);
 }
 .sheet-grab { display: grid; place-items: center; height: 28px; touch-action: none; cursor: grab; }
@@ -260,7 +260,7 @@ input, textarea { caret-color: var(--accent); }
 }
 
 /* ---------- text size (set in "Ещё"): helps grandparents; zoom keeps every size in proportion ---------- */
-.page, .sheet { zoom: var(--ui-zoom, 1); }
+.page, .sheet > * { zoom: var(--ui-zoom, 1); }  /* the sheet box itself is not zoomed: its width and height stay tied to the screen */
 
 /* ---------- person page: one column on a phone, two on a big screen ---------- */
 .pv-grid { display: block; }
