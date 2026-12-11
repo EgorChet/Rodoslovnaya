@@ -291,7 +291,7 @@ input, textarea { caret-color: var(--accent); }
 .sec-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .mini-btn {
   min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent);
-  font-weight: 600; font-size: 14px; white-space: nowrap; transition: transform 160ms var(--ease-out);
+  font-weight: 600; font-size: 14px; line-height: 1.2; padding-block: 6px; max-width: 100%; transition: transform 160ms var(--ease-out);
 }
 .mini-btn:active { transform: scale(0.96); }
 
