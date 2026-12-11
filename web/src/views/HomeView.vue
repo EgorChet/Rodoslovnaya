@@ -101,8 +101,8 @@ function label(u: (typeof upcoming.value)[number]): string {
     <div v-if="!hintSeen && !auth.demo" class="card" style="margin-bottom: 12px">
       <div style="font-weight: 600">Добро пожаловать!</div>
       <p style="margin: 6px 0 10px; line-height: 1.5">Здесь семейное древо. Найдите человека, откройте его страницу и добавьте то, что знаете: даты, места, рассказы.</p>
-      <div style="display: flex; gap: 8px">
-        <RouterLink to="/help" class="btn" style="flex: 1" @click="closeHint">Как пользоваться</RouterLink>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <RouterLink to="/help" class="btn" style="flex: 1 1 auto" @click="closeHint">Как пользоваться</RouterLink>
         <button class="btn ghost" @click="closeHint">Понятно</button>
       </div>
     </div>
