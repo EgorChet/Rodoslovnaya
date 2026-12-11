@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LinkText from "@/components/LinkText.vue";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { askConfirm } from "@/shared/confirm";
 import { addNote, hideNote, listNotes, type NoteRow } from "@/shared/api";
@@ -63,7 +64,7 @@ async function hide(n: NoteRow) {
     <div class="section-title">Записи семьи</div>
     <p v-if="!notes.length" class="faint" style="margin: 0 4px 8px">Пока записей нет. Знаете что-то об этом человеке? Напишите ниже.</p>
     <div v-for="n in notes" :key="n.id" class="card" style="margin-bottom: 8px">
-      <div style="white-space: pre-wrap">{{ n.body }}</div>
+      <div style="white-space: pre-wrap"><LinkText :text="n.body" /></div>
       <div class="faint" style="margin-top: 6px; display: flex; justify-content: space-between; gap: 8px">
         <span>{{ n.author }}, {{ new Date(n.created_at).toLocaleDateString("ru-RU") }}</span>
         <button v-if="auth.isAdmin" style="color: var(--danger); min-height: 32px" @click="hide(n)">Удалить</button>

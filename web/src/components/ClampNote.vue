@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import LinkText from "@/components/LinkText.vue";
 
 /** A long note: shows the first lines, with a clear button to read the rest. */
 defineProps<{ text: string }>();
@@ -13,7 +14,7 @@ onMounted(() => {
 
 <template>
   <div class="card">
-    <div ref="el" class="note" :class="{ clamp: !open }">{{ text }}</div>
+    <div ref="el" class="note" :class="{ clamp: !open }"><LinkText :text="text" /></div>
     <button v-if="long || open" class="mini-btn" style="margin-top: 8px" @click="open = !open">{{ open ? "Свернуть" : "Читать полностью" }}</button>
   </div>
 </template>
