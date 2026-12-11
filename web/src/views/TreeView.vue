@@ -100,6 +100,7 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
     </template>
 
 
+    <Teleport to="body">
     <Transition name="sheet" appear>
       <div v-if="peek && tree.person(peek)" class="sheet-back" @click.self="peek = null">
         <div class="sheet">
@@ -117,6 +118,7 @@ function add(personId: string, mode: "father" | "mother" | "child" | "spouse") {
         </div>
       </div>
     </Transition>
+    </Teleport>
 
     <EditSheet
       v-if="adding && tree.person(adding.personId)"

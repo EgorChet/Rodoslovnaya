@@ -193,6 +193,7 @@ async function removeAvatar() {
 </script>
 
 <template>
+  <Teleport to="body">
   <Transition name="sheet" appear>
     <div v-if="show" class="sheet-back" @click.self="close">
       <div class="sheet">
@@ -232,6 +233,7 @@ async function removeAvatar() {
       </div>
     </div>
   </Transition>
+  </Teleport>
 </template>
 
 <style scoped>

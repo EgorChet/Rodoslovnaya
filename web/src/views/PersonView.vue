@@ -230,6 +230,7 @@ function saved(newId?: string) {
     <p v-else class="sub" style="margin: 20px 4px">{{ tree.loading ? "Загружаем…" : "Человек не найден." }}</p>
 
     <!-- the rare actions live here, so the page itself stays calm -->
+    <Teleport to="body">
     <Transition name="sheet" appear>
       <div v-if="menu && p" class="sheet-back" @click.self="menu = false">
         <div class="sheet">
@@ -257,6 +258,7 @@ function saved(newId?: string) {
         </div>
       </div>
     </Transition>
+    </Teleport>
 
     <EditSheet v-if="sheet && p" :person="p" :mode="sheet" @close="sheet = null" @saved="saved" />
     <MarriageSheet v-if="marrying && p" :person-id="id" :spouse-id="marrying" @close="marrying = null" @done="saved()" />

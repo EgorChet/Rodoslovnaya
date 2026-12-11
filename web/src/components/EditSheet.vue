@@ -170,6 +170,7 @@ async function save() {
 </script>
 
 <template>
+  <Teleport to="body">
   <Transition name="sheet" appear>
   <div v-if="show" class="sheet-back" @click.self="close">
     <form ref="sheetEl" class="sheet" @submit.prevent="save">
@@ -249,4 +250,5 @@ async function save() {
     </form>
   </div>
   </Transition>
+  </Teleport>
 </template>
