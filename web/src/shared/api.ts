@@ -119,7 +119,7 @@ export async function addNote(token: string, row: { person_id: string; author: s
   await call<void>("/rest/v1/rodoslovnaya_notes", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }, token);
 }
 export const listNotes = (token: string, personId: string) =>
-  call<NoteRow[]>(`/rest/v1/rodoslovnaya_notes?person_ids=cs.${encodeURIComponent(`{"${personId}"}`)}&hidden=eq.false&order=created_at.asc&select=*`, { method: "GET" }, token);
+  call<NoteRow[]>(`/rest/v1/rodoslovnaya_notes?person_id=eq.${encodeURIComponent(personId)}&hidden=eq.false&order=created_at.asc&select=*`, { method: "GET" }, token);
 export async function hideNote(token: string, id: string): Promise<void> {
   await call<void>(`/rest/v1/rodoslovnaya_notes?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hidden: true }) }, token);
 }
