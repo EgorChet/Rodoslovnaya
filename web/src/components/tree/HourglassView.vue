@@ -150,7 +150,7 @@ const hasAbove = computed(() => grand.value.some(Boolean) || parents.value.some(
 <style scoped>
 .hg { display: grid; justify-items: center; gap: 8px; padding-bottom: 8px; }
 .hg-label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
-.hg-row { display: flex; gap: 8px; justify-content: center; align-items: flex-start; max-width: 100%; }
+.hg-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: flex-start; max-width: 100%; }
 .hg-row.wrap { flex-wrap: wrap; }
 .hg-row.mid { gap: 12px; }
 .hg-gap { width: 82px; }
