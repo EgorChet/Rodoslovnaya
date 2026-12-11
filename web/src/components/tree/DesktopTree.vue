@@ -357,14 +357,18 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
       </div>
       <div class="dt-group">
         <span class="dt-label">Предки</span>
-        <div class="seg dt-seg" role="group" aria-label="Сколько поколений предков">
-          <button v-for="n in [1, 2, 3, 4, 5, 6]" :key="n" :class="{ on: up === n }" @click="pickUp(n)">{{ n }}</button>
+        <div class="dt-step" role="group" aria-label="Сколько поколений предков">
+          <button aria-label="Меньше поколений предков" :disabled="up <= 1" @click="pickUp(up - 1)">−</button>
+          <span aria-live="polite">{{ up }}</span>
+          <button aria-label="Больше поколений предков" :disabled="up >= 6" @click="pickUp(up + 1)">+</button>
         </div>
       </div>
       <div class="dt-group">
         <span class="dt-label">Потомки</span>
-        <div class="seg dt-seg" role="group" aria-label="Сколько поколений потомков">
-          <button v-for="n in [1, 2, 3, 4, 5, 6]" :key="n" :class="{ on: down === n }" @click="pickDown(n)">{{ n }}</button>
+        <div class="dt-step" role="group" aria-label="Сколько поколений потомков">
+          <button aria-label="Меньше поколений потомков" :disabled="down <= 1" @click="pickDown(down - 1)">−</button>
+          <span aria-live="polite">{{ down }}</span>
+          <button aria-label="Больше поколений потомков" :disabled="down >= 6" @click="pickDown(down + 1)">+</button>
         </div>
       </div>
       <div class="seg dt-seg" role="group" aria-label="Направление схемы">
@@ -477,7 +481,11 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
 .dt-group { display: flex; align-items: center; gap: 8px; }
 .dt-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .dt-seg { width: auto; }
-.dt-seg button { min-width: 34px; padding-inline: 10px; }
+.dt-seg button { min-width: 34px; padding-inline: 10px; white-space: nowrap; }
+.dt-step { display: flex; align-items: center; background: var(--surface-alt); border-radius: 12px; padding: 3px; }
+.dt-step button { width: 36px; height: 36px; border-radius: 9px; font-size: 20px; font-weight: 600; color: var(--text); }
+.dt-step button:disabled { opacity: 0.35; }
+.dt-step span { min-width: 28px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dt-spacer { flex: 1; }
 .dt-zoom { min-width: 44px; text-align: center; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .dt-search { position: relative; display: flex; align-items: center; gap: 8px; width: 220px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); }
@@ -530,6 +538,7 @@ const years = (id: string) => tree.years(id) || "годы неизвестны";
   .dt-card:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); }
   .dt-open:hover { opacity: 1; background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
   .dt-hits button:hover, .dt-rel:hover { background: var(--surface-alt); }
+  .dt-step button:not(:disabled):hover { background: var(--surface); }
 }
 .dt-hint { margin: 0 4px; font-size: 13px; color: var(--text-muted); }
 </style>
