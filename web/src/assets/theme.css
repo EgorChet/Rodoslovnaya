@@ -384,7 +384,7 @@ input, textarea { caret-color: var(--accent); }
 .stat-row > span { position: relative; z-index: 1; }
 
 /* With a bigger text size the bottom menu grows too (half as much, so it stays compact). */
-.tabbar { zoom: calc(1 + (var(--ui-zoom, 1) - 1) * 0.5); }
+.tabbar a { zoom: calc(1 + (var(--ui-zoom, 1) - 1) * 0.5); }
 @media (min-width: 960px) {
   .up-wrap { max-width: 420px; }
   .photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
@@ -412,7 +412,8 @@ input, textarea { caret-color: var(--accent); }
 .hero-name { margin: 0; font-size: 26px; line-height: 1.15; }
 .hero-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--text-muted); }
 .hero-facts { margin: 12px 2px 0; display: grid; gap: 4px; line-height: 1.4; }
-.hero-actions { display: grid; grid-template-columns: 1fr 1fr 52px; gap: 8px; margin-top: 14px; }
+.hero-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 8px; margin-top: 14px; }
+.hero-actions .btn { min-width: 0; padding-inline: 10px; white-space: nowrap; }
 .hero-more { padding: 0; }
 .seg.tabs { margin-bottom: 14px; }
 .fam { display: block; }
